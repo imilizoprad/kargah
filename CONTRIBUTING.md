@@ -14,14 +14,15 @@ Flutter player. Here is how to contribute.
   findings and the golden-data tests.
 - **Design before code.** Non-trivial changes start with a short note in
   [docs/DECISIONS.md](docs/DECISIONS.md) (or a new decision entry) explaining
-  what, why, and the trade-off. See the existing D1–D11 entries for the bar.
+  what, why, and the trade-off. See the existing D1–D13 entries for the bar.
 - **Verify with golden data, not reasoning.** The parser is checked
   byte-for-byte against a reference Python parser on synthetic golden
-  archives (`experiments/out/`). A parser change that isn't proven against
-  those won't be merged. Error-injection tests (corrupt tags, missing
-  streams, NaN) are part of the same bar.
+  archives (`experiments/`, `app/test/golden_*.zip`). A parser change that
+  isn't proven against those won't be merged. Error-injection / fuzz tests
+  (`app/test/robustness_test.dart`) are part of the same bar.
 - **Never crash on a bad archive.** Degrade gracefully and explain what is
-  missing. This is a product requirement, not a nicety.
+  missing. This is a product requirement, not a nicety — the robustness suite
+  enforces it.
 
 ## Dev setup (Windows)
 
@@ -31,6 +32,9 @@ cd app
 flutter pub get
 flutter run -d windows
 ```
+
+See [app/README.md](app/README.md) for the full dev loop, the libmpv playback
+integration test setup, and the archive benchmark tool.
 
 ## Before you open a PR
 
@@ -42,26 +46,27 @@ flutter test                  # all tests must pass
 ```
 
 CI (`.github/workflows/ci.yml`) runs exactly these plus a Windows release
-build on every push. A PR that fails any of them won't merge.
+build and the libmpv playback integration test on every push. A PR that fails
+any of them won't merge.
 
 ## Areas that need help
 
-- The pure-Dart AMF0/FLV parser and its golden-data parity harness (Slice 1).
-- media_kit + official-libmpv integration for direct VP6/Nellymoser playback
-  on Windows (Slice 3) — see DECISIONS D2c.
-- Whiteboard/annotation vector math (the coordinate-space rules in
-  README_LEGACY_CONNECT2MP4.md v3–v6 are the spec).
-- RTL/Persian typography and accessibility polish.
 - Real-archive test fixtures: if you have an Adobe Connect recording archive
-  (any session, even a short or imperfect one) and are OK sharing it, it
-  strengthens the golden-data suite enormously. Open an issue first.
+  (any session, even short or imperfect) and are OK sharing it, it strengthens
+  the golden-data + perf suites enormously. Open an issue first.
+- Wiring the media backend into the UI surface (Slice 3b's `podBuilder` hook →
+  a live `VideoController` inside a Share pod).
+- Typed-text / multi-author whiteboard annotations (unverified in real archives,
+  FINDINGS §19).
+- Mobile (Android/iOS) port — the parser + resolvers are already platform-free.
+- Persian/RTL pixel-level polish + golden-image tests.
 
 ## Commit style
 
 - Small, focused commits; one logical change each.
 - Imperative mood ("Add AMF0 strict-array decoder", not "added").
-- Reference the slice/decision when relevant ("Slice 1: pod continuity
-  resolution, per FINDINGS #7/#8").
+- Reference the slice/decision when relevant ("Slice 4: chat panel, per
+  DESIGN.md §4").
 
 ## Code of conduct
 

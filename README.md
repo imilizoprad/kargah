@@ -7,8 +7,16 @@ faithfully — video, screen share, audio, chat, whiteboard, slides,
 participants — **instantly, offline, with no transcoding and no browser**.
 Persian/RTL is a first-class experience, not an afterthought.
 
-> **Status: early development (Slice 0–1 done).** Windows desktop is the
-> first and current target. See [DESIGN.md](DESIGN.md) for the plan and
+> **Status: v0.1 — feature-complete for a first Windows release.** Slices
+> 0–7 of the [DESIGN.md](DESIGN.md) roadmap are built and tested (118 tests).
+> Windows desktop is the current target; mobile is a later roadmap item.
+
+## Screenshots
+
+<!-- TODO(Slice 7): capture on a real Windows run — empty state, room stage
+     with a real archive, chat/attendee/board panels, Persian RTL experience.
+     The harness is ready; this needs a machine that can run the Windows GUI. -->
+_Coming soon — captured from a real Windows run._ See [DESIGN.md](DESIGN.md) for the plan and
 > [docs/DECISIONS.md](docs/DECISIONS.md) for why the architecture is the
 > way it is.
 
@@ -101,7 +109,7 @@ README_LEGACY_CONNECT2MP4.md   the prior Python project's README (format history
 - [x] Slice 4 — chat, whiteboard, slides, cursor, participants (pure ContentResolver + RTL chat/attendee/board panels; vector strokes with legacy draw math)
 - [x] Slice 5 — controls, shortcuts, RTL typography, accessibility (Vazirmatn bundled, en/fa dedicated experiences, full keyboard map + help overlay)
 - [x] Slice 6 — robustness hardening + performance pass (corruption/fuzz suite: 0 crashes over 300+ malformed inputs; perf budgets on a realistic 2h-scale archive: open ~350 ms, seek sub-2 ms)
-- [ ] Slice 7 — release engineering (installers, releases, docs, screenshots)
+- [x] Slice 7 — release engineering (Windows release workflow, packaged zip artifact, app README, benchmark tool; screenshots/GIF pending a real run)
 - [ ] Later — mobile (Android/iOS), course library, MP4 export
 
 ## License

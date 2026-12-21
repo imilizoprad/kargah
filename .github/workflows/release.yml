@@ -1,0 +1,60 @@
+# Kargah release workflow — builds a signed-ish Windows release bundle and
+# publishes it as a GitHub Release artifact on version tags (v*), plus manual
+# dispatch for dry runs.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build-windows-release:
+    name: Build + package Windows release
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Build (Windows release)
+        run: flutter build windows --release
+
+      - name: Package bundle
+        shell: pwsh
+        run: |
+          $src = "build/windows/x64/runner/Release"
+          $stage = "kargah-windows"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -Path "$src/*" -Destination $stage -Recurse -Force
+          # Carry the license + notices into the bundle.
+          Copy-Item -Path "../LICENSE" -Destination "$stage/LICENSE" -Force
+          Copy-Item -Path "../README.md" -Destination "$stage/README.md" -Force
+          Compress-Archive -Path "$stage/*" -DestinationPath "kargah-windows.zip" -Force
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kargah-windows-zip
+          path: app/kargah-windows.zip
+
+      - name: Attach to GitHub Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: app/kargah-windows.zip
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
