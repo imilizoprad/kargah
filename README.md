@@ -95,7 +95,7 @@ README_LEGACY_CONNECT2MP4.md   the prior Python project's README (format history
 ## Roadmap (v1 → later)
 
 - [x] Slice 0 — scaffold, strict analysis, CI (Windows)
-- [x] Slice 1 — pure-Dart parser + golden-data parity tests (26 tests, 4102-msg archive in 134 ms)
+- [x] Slice 1 — pure-Dart parser + Session scene builder + golden-data parity vs the reference (37 tests, 4102-msg archive in ~130 ms)
 - [ ] Slice 2 — instant open + faithful room stage
 - [ ] Slice 3 — direct VP6/Nellymoser playback + session clock
 - [ ] Slice 4 — chat, whiteboard, slides, cursor, participants
