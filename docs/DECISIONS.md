@@ -407,3 +407,34 @@ headless without pulling media_kit/Flutter/dart:ui.
 **Not verified** (carried forward): real Windows playback execution (CI's job),
 visual quality on a real display, file_picker's native dialog, Persian/RTL
 typography (Slice 5), and any real 2-hour archive (awaiting Master's files).
+
+---
+
+## D14 — Slices 4–7 built; v0.1 feature-complete pending a real Windows run (addendum, 2026-12-22)
+
+Continuing autonomously per Master's "continue straight into the next slice":
+
+- **Slice 4** (`d9d28b3`): pure `ContentResolver` (chatUpTo, attendeesAt,
+  sharedDocumentAt/pageAt/shapesOn/cursorAt/boardAt — all pure functions of t)
+  + RTL chat / attendee / board panels + `BoardCanvas` vector renderer (legacy
+  draw math: pts polylines, strokeCol/Weight/alpha, rect/ellipse bbox fallback,
+  last-wins shape-id deletion, synthetic cursor). 21 new tests.
+- **Slice 5** (`28ee4da`): bundled **Vazirmatn** (OFL, offline-first) into the
+  theme for every text role; dedicated en/fa locale experiences (no blend,
+  D9) via material_ui GlobalMaterialLocalizations; pure `keyToAction` shortcut
+  map + `Focus.onKeyEvent` wiring + help overlay. 13 new tests.
+- **Slice 6** (`b36cf5a`, `342a554`): robustness suite (hand-crafted corruption
+  + 200 seeded fuzz mutations + 101-point truncation sweep — **0 crashes**,
+  NaN/Infinity invariant enforced) + perf budgets on a realistic **2-hour-scale
+  synthetic archive** (13211 messages): open ~350 ms uncontended (5 s
+  contention-tolerant CI bar), seek mean 0.007 ms / max ~1.2 ms.
+- **Slice 7** (`39d3659`): release workflow (v* tag → packaged
+  kargah-windows.zip → GitHub Release), real app README, CONTRIBUTING refresh.
+
+**118 tests pass**; `analyze --fatal-infos` + `format` clean; the libmpv
+playback integration test skips cleanly off-Windows.
+
+**Not verified** (carried forward, unchanged): real Windows playback execution
+(CI's first run), visual quality on a real display, screenshots/GIF, file_picker's
+native dialog, and any **real** 2-hour archive (awaiting Master's files — the
+`tool/archive_bench.dart` harness is ready for them).
