@@ -14,11 +14,13 @@ library;
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:kargah/parser/amf0.dart';
 import 'package:kargah/parser/archive.dart';
 import 'package:kargah/parser/scene_builder.dart';
 import 'package:kargah/parser/session.dart';
 import 'package:kargah/player/session_clock.dart';
+import 'package:kargah/player/shortcuts.dart';
 import 'package:kargah/ui/content_panels.dart';
 import 'package:kargah/ui/room_stage.dart';
 import 'package:material_ui/material_ui.dart';
@@ -109,6 +111,103 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Handles a key event (new Flutter KeyEvent API): maps it via [keyToAction]
+  /// and runs the action. Returns [KeyEventResult.handled] when consumed.
+  KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
+    final clock = _clock;
+    if (clock == null || _session == null) return KeyEventResult.ignored;
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final isMeta = HardwareKeyboard.instance.logicalKeysPressed.any(
+      (k) =>
+          k == LogicalKeyboardKey.controlLeft ||
+          k == LogicalKeyboardKey.controlRight ||
+          k == LogicalKeyboardKey.metaLeft ||
+          k == LogicalKeyboardKey.metaRight,
+    );
+    final isShift = HardwareKeyboard.instance.isShiftPressed;
+    final action = keyToAction(
+      key: event.logicalKey,
+      isMetaOrCtrl: isMeta,
+      isShift: isShift,
+    );
+    if (action == null) return KeyEventResult.ignored;
+    _runAction(action, clock);
+    return KeyEventResult.handled;
+  }
+
+  /// Executes a mapped [PlayerAction] against [clock] (+ UI state).
+  void _runAction(PlayerAction action, SessionClock clock) {
+    switch (action) {
+      case PlayerAction.togglePlay:
+        clock.togglePlay();
+      case PlayerAction.seekBackward:
+        clock.seekBy(-10000);
+      case PlayerAction.seekForward:
+        clock.seekBy(10000);
+      case PlayerAction.goToStart:
+        clock.seekTo(0);
+      case PlayerAction.goToEnd:
+        clock.seekTo(clock.durationMs);
+      case PlayerAction.speedUp:
+        clock.setSpeed(clock.speed + 0.25);
+      case PlayerAction.speedDown:
+        clock.setSpeed(clock.speed - 0.25);
+      case PlayerAction.toggleMute:
+      case PlayerAction.toggleFullscreen:
+      case PlayerAction.screenshot:
+        // Wired in a later slice (audio surface / cinema / frame grab).
+        break;
+      case PlayerAction.toggleChat:
+        setState(() {
+          _panelIndex = 0;
+          _panelVisible = !_panelVisible || _panelIndex != 0;
+        });
+      case PlayerAction.togglePeople:
+        setState(() {
+          _panelIndex = 1;
+          _panelVisible = !_panelVisible || _panelIndex != 1;
+        });
+      case PlayerAction.toggleBoard:
+        setState(() {
+          _panelIndex = 2;
+          _panelVisible = !_panelVisible || _panelIndex != 2;
+        });
+      case PlayerAction.showHelp:
+        _showHelp(context);
+    }
+  }
+
+  void _showHelp(BuildContext context) {
+    showAboutDialog(
+      context: context,
+      applicationName: 'Kargah',
+      applicationVersion: '0.1.0',
+      children: [
+        const Text('Keyboard shortcuts:'),
+        const SizedBox(height: 8),
+        for (final entry in const [
+          (PlayerAction.togglePlay, 'Space / K'),
+          (PlayerAction.seekBackward, '← / J'),
+          (PlayerAction.seekForward, '→ / L'),
+          (PlayerAction.goToStart, 'Home'),
+          (PlayerAction.goToEnd, 'End'),
+          (PlayerAction.speedDown, 'Shift+←'),
+          (PlayerAction.speedUp, 'Shift+→'),
+          (PlayerAction.toggleChat, 'C'),
+          (PlayerAction.togglePeople, 'P'),
+          (PlayerAction.toggleBoard, 'B'),
+          (PlayerAction.toggleMute, 'M / Ctrl+M'),
+          (PlayerAction.toggleFullscreen, 'Ctrl+F'),
+          (PlayerAction.showHelp, '? / Ctrl+/'),
+        ])
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Text('${entry.$2}  —  ${actionLabel(entry.$1)}'),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = _session;
@@ -137,7 +236,11 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: _buildBody(context, session, clock),
+      body: Focus(
+        autofocus: true,
+        onKeyEvent: _handleKey,
+        child: _buildBody(context, session, clock),
+      ),
       bottomNavigationBar: session != null && clock != null
           ? _buildTransport(context, clock)
           : null,
