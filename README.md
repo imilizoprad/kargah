@@ -98,7 +98,7 @@ README_LEGACY_CONNECT2MP4.md   the prior Python project's README (format history
 - [x] Slice 1 — pure-Dart parser + Session scene builder + golden-data parity vs the reference (37 tests, 4102-msg archive in ~130 ms)
 - [x] Slice 2 — instant open + faithful room stage (real pod positions, visibility, depth order; open-archive -> room + transport)
 - [x] Slice 3 — direct VP6/Nellymoser playback + session clock (thin slice + Windows CI integration test; media_kit + pinned official libmpv)
-- [ ] Slice 4 — chat, whiteboard, slides, cursor, participants
+- [x] Slice 4 — chat, whiteboard, slides, cursor, participants (pure ContentResolver + RTL chat/attendee/board panels; vector strokes with legacy draw math)
 - [ ] Slice 5 — controls, shortcuts, RTL typography, accessibility
 - [ ] Slice 6 — robustness hardening + performance pass
 - [ ] Slice 7 — release engineering (installers, releases, docs, screenshots)
