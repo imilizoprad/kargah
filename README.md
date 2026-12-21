@@ -100,7 +100,7 @@ README_LEGACY_CONNECT2MP4.md   the prior Python project's README (format history
 - [x] Slice 3 — direct VP6/Nellymoser playback + session clock (thin slice + Windows CI integration test; media_kit + pinned official libmpv)
 - [x] Slice 4 — chat, whiteboard, slides, cursor, participants (pure ContentResolver + RTL chat/attendee/board panels; vector strokes with legacy draw math)
 - [x] Slice 5 — controls, shortcuts, RTL typography, accessibility (Vazirmatn bundled, en/fa dedicated experiences, full keyboard map + help overlay)
-- [ ] Slice 6 — robustness hardening + performance pass
+- [x] Slice 6 — robustness hardening + performance pass (corruption/fuzz suite: 0 crashes over 300+ malformed inputs; perf budgets on a realistic 2h-scale archive: open ~350 ms, seek sub-2 ms)
 - [ ] Slice 7 — release engineering (installers, releases, docs, screenshots)
 - [ ] Later — mobile (Android/iOS), course library, MP4 export
 
