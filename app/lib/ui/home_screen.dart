@@ -19,6 +19,7 @@ import 'package:kargah/parser/archive.dart';
 import 'package:kargah/parser/scene_builder.dart';
 import 'package:kargah/parser/session.dart';
 import 'package:kargah/player/session_clock.dart';
+import 'package:kargah/ui/content_panels.dart';
 import 'package:kargah/ui/room_stage.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,6 +39,10 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _archiveName;
   String? _statusMessage;
   bool _busy = false;
+
+  // Slice 4 content panels: which panel is shown beside the stage.
+  int _panelIndex = 0; // 0 = chat, 1 = people, 2 = board
+  bool _panelVisible = true;
 
   @override
   void dispose() {
@@ -150,10 +155,8 @@ class _HomeScreenState extends State<HomeScreen> {
     if (session == null || clock == null) {
       return _EmptyState(onOpen: _openArchive, status: _statusMessage);
     }
-    return Column(
-      children: [
-        if (_statusMessage != null)
-          Material(
+    final statusBanner = _statusMessage != null
+        ? Material(
             color: Theme.of(context).colorScheme.errorContainer,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -164,20 +167,89 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-          ),
+          )
+        : const SizedBox.shrink();
+
+    return Column(
+      children: [
+        statusBanner,
         Expanded(
-          child: RoomStage(
-            session: session,
-            positionMs: clock.positionMs,
-            onPodTap: (pod) {
-              final label = pod.podName ?? pod.podType ?? pod.podKey;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Pod: $label')),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final wide = constraints.maxWidth >= 700;
+              final stage = RoomStage(
+                session: session,
+                positionMs: clock.positionMs,
+                onPodTap: (pod) {
+                  final label = pod.podName ?? pod.podType ?? pod.podKey;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Pod: $label')),
+                  );
+                },
+              );
+              if (!wide) {
+                return _StageWithPanelButton(
+                  stage: stage,
+                  session: session,
+                  positionMs: clock.positionMs,
+                  onOpenPanel: (index) => _openPanelSheet(
+                    context,
+                    session,
+                    clock,
+                    index,
+                  ),
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: stage),
+                  if (_panelVisible)
+                    SizedBox(
+                      width: 320,
+                      child: _PanelColumn(
+                        session: session,
+                        positionMs: clock.positionMs,
+                        index: _panelIndex,
+                        onSelect: (i) => setState(() => _panelIndex = i),
+                        onToggle: () => setState(() => _panelVisible = false),
+                      ),
+                    )
+                  else
+                    _PanelReopenButton(
+                      onReopen: () => setState(() => _panelVisible = true),
+                    ),
+                ],
               );
             },
           ),
         ),
       ],
+    );
+  }
+
+  void _openPanelSheet(
+    BuildContext context,
+    Session session,
+    SessionClock clock,
+    int index,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => DraggableScrollableSheet(
+        initialChildSize: 0.6,
+        minChildSize: 0.3,
+        maxChildSize: 0.95,
+        expand: false,
+        builder: (_, controller) => _PanelColumn(
+          session: session,
+          positionMs: clock.positionMs,
+          index: index,
+          onSelect: (i) => setState(() => _panelIndex = i),
+          onToggle: () => Navigator.of(sheetContext).pop(),
+          scrollController: controller,
+        ),
+      ),
     );
   }
 
@@ -282,4 +354,202 @@ class _EmptyState extends StatelessWidget {
   }
 
   static const IconData folderIcon = Icons.folder_open;
+}
+
+/// Stage + a button that opens the content panels as a bottom sheet (narrow /
+/// mobile layout).
+class _StageWithPanelButton extends StatelessWidget {
+  const _StageWithPanelButton({
+    required this.stage,
+    required this.session,
+    required this.positionMs,
+    required this.onOpenPanel,
+  });
+
+  final Widget stage;
+  final Session session;
+  final double positionMs;
+  final void Function(int index) onOpenPanel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned.fill(child: stage),
+        Positioned(
+          right: 12,
+          bottom: 12,
+          child: Wrap(
+            spacing: 8,
+            children: [
+              _PanelFab(
+                icon: Icons.chat_bubble_outline,
+                label: 'Chat',
+                onTap: () => onOpenPanel(0),
+              ),
+              _PanelFab(
+                icon: Icons.people_outline,
+                label: 'People',
+                onTap: () => onOpenPanel(1),
+              ),
+              _PanelFab(
+                icon: Icons.draw_outlined,
+                label: 'Board',
+                onTap: () => onOpenPanel(2),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A small FAB-like button for opening a panel.
+class _PanelFab extends StatelessWidget {
+  const _PanelFab({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => FloatingActionButton(
+        heroTag: label,
+        mini: true,
+        onPressed: onTap,
+        tooltip: label,
+        child: Icon(icon),
+      );
+}
+
+/// The desktop side panel: a segmented switcher (Chat / People / Board) + the
+/// selected panel content, driven by [positionMs].
+class _PanelColumn extends StatelessWidget {
+  const _PanelColumn({
+    required this.session,
+    required this.positionMs,
+    required this.index,
+    required this.onSelect,
+    required this.onToggle,
+    this.scrollController,
+  });
+
+  final Session session;
+  final double positionMs;
+  final int index;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onToggle;
+  final ScrollController? scrollController;
+
+  static const List<(IconData, String, int)> _tabs = [
+    (Icons.chat_bubble_outline, 'Chat', 0),
+    (Icons.people_outline, 'People', 1),
+    (Icons.draw_outlined, 'Board', 2),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Material(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          child: Row(
+            children: [
+              for (final tab in _tabs)
+                Expanded(
+                  child: _PanelTab(
+                    icon: tab.$1,
+                    label: tab.$2,
+                    selected: index == tab.$3,
+                    onTap: () => onSelect(tab.$3),
+                  ),
+                ),
+              IconButton(
+                tooltip: 'Hide panel',
+                icon: const Icon(Icons.chevron_right),
+                onPressed: onToggle,
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: switch (index) {
+            1 => AttendeePanel(session: session, positionMs: positionMs),
+            2 => BoardPanel(session: session, positionMs: positionMs),
+            _ => ChatPanel(session: session, positionMs: positionMs),
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// The slim reopen button shown when the desktop panel is hidden.
+class _PanelReopenButton extends StatelessWidget {
+  const _PanelReopenButton({required this.onReopen});
+
+  final VoidCallback onReopen;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 32,
+        child: verticalIconButton(context, onReopen),
+      );
+
+  static Widget verticalIconButton(
+    BuildContext context,
+    VoidCallback onPressed,
+  ) =>
+      IconButton(
+        tooltip: 'Show panel',
+        icon: const Icon(Icons.chevron_left),
+        onPressed: onPressed,
+      );
+}
+
+/// One segment of the panel switcher.
+class _PanelTab extends StatelessWidget {
+  const _PanelTab({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: selected
+          ? theme.colorScheme.secondaryContainer
+          : theme.colorScheme.surfaceContainerHighest,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 18,
+                color: selected ? theme.colorScheme.onSecondaryContainer : null,
+              ),
+              Text(label, style: theme.textTheme.labelSmall),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
