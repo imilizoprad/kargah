@@ -1,0 +1,9 @@
+{
+  "name": "connect2mp4-render",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Deterministic headless-browser frame renderer for connect2mp4",
+  "dependencies": {
+    "playwright": "^1.48.0"
+  }
+}

@@ -1,0 +1,116 @@
+# Kargah (کارگاه)
+
+**Open an Adobe Connect recording and just watch it.**
+
+Kargah opens an Adobe Connect "Make Offline" archive (`.zip`) and plays it
+faithfully — video, screen share, audio, chat, whiteboard, slides,
+participants — **instantly, offline, with no transcoding and no browser**.
+Persian/RTL is a first-class experience, not an afterthought.
+
+> **Status: early development (Slice 0–1).** Windows desktop is the first
+> target. See [DESIGN.md](DESIGN.md) for the plan and
+> [docs/DECISIONS.md](docs/DECISIONS.md) for why the architecture is the
+> way it is.
+
+## What it does (when v1 lands)
+
+- **Instant open** — pick a recording zip, see the room and start playing in
+  about a second. No transcode, no waiting, no server.
+- **Faithful playback** — the recorded room: pods at their real positions,
+  screen share / webcam video (On2 VP6), presenter audio (Nellymoser), chat
+  transcript, whiteboard strokes, shared slides/PDF pages, attendee list, and
+  the presenter's cursor — all decoded **directly** from the archive.
+- **Instant seek** — drag anywhere in a 2-hour session; the right state in
+  under 100 ms.
+- **Never crashes** — a corrupt or partial archive degrades gracefully and
+  explains what is missing.
+- **Persian/RTL first-class** — full RTL layout, Vazirmatn typography,
+  Persian digits, BiDi-correct chat and names.
+
+## How it works (one paragraph)
+
+An Adobe Connect archive is a zip of per-stream FLV files. Most streams are
+almost entirely AMF0-encoded event scripts (the room's timeline: attendees,
+chat, share state, whiteboard shapes, pod geometry); only the presenter
+streams carry real audio/video samples (Nellymoser / On2 VP6). Kargah has a
+pure-Dart parser that reads the zip and FLV/AMF0 binaries directly (the XML
+companions are lossy — the binary is authoritative), builds an immutable
+`Session` model (people / pods / room / tracks / documents / events), and a
+player that plays each A/V segment **directly** — offset on one session clock
+— through [media_kit](https://pub.dev/packages/media_kit) backed by an
+libmpv build that decodes VP6 + Nellymoser. No transcoding anywhere on the
+playback path. Full detail in [DESIGN.md](DESIGN.md) and
+[docs/DECISIONS.md](docs/DECISIONS.md); the archive format itself is
+documented in [docs/FINDINGS.md](docs/FINDINGS.md).
+
+## Install & run (Windows)
+
+```powershell
+# one-time
+flutter config --enable-windows-desktop
+
+# run
+cd app
+flutter pub get
+flutter run -d windows
+```
+
+Or grab a prebuilt release from
+[GitHub Releases](https://github.com/<owner>/kargah/releases) once they exist.
+
+## Development
+
+```powershell
+cd app
+flutter pub get
+flutter analyze        # strict (very_good_analysis + strict-casts/inference)
+dart format .          # formatting
+flutter test           # unit + golden-data parser tests
+```
+
+The parser is verified **byte-for-byte against a reference Python parser** on
+golden synthetic archives (see `experiments/` and `app/test/`), plus
+error-injection tests for corrupt/partial archives. CI runs analyze + format +
+test + a Windows release build on every push
+([.github/workflows/ci.yml](.github/workflows/ci.yml)).
+
+## Repository layout
+
+```
+app/                    the Flutter application (Windows-first)
+  lib/
+    parser/             pure-Dart AMF0/FLV/zip archive parser + Session model
+    player/             media_kit-backed playback + session clock
+    ui/                 room stage, controls, chat, whiteboard, slides, RTL
+  test/                 unit + golden-data parity + error-injection tests
+docs/
+  DESIGN.md -> ../DESIGN.md
+  DECISIONS.md          key architecture decisions and why
+  FINDINGS.md           the Adobe Connect archive format (the spec)
+  ARCHITECTURE.md       (legacy) the old Python project's renderer design
+  LIMITATIONS.md        (legacy) honest what's-solid-vs-unverified list
+experiments/            risk experiments + results (RESULTS.md) + golden data
+```
+
+## Roadmap (v1 → later)
+
+- [x] Slice 0 — scaffold, strict analysis, CI (Windows)
+- [ ] Slice 1 — pure-Dart parser + golden-data parity tests
+- [ ] Slice 2 — instant open + faithful room stage
+- [ ] Slice 3 — direct VP6/Nellymoser playback + session clock
+- [ ] Slice 4 — chat, whiteboard, slides, cursor, participants
+- [ ] Slice 5 — controls, shortcuts, RTL typography, accessibility
+- [ ] Slice 6 — robustness hardening + performance pass
+- [ ] Slice 7 — release engineering (installers, releases, docs, screenshots)
+- [ ] Later — mobile (Android/iOS), course library, MP4 export
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+## Acknowledgements
+
+The Adobe Connect archive format was reverse-engineered and documented by the
+prior `connect2mp4` project (its `docs/FINDINGS.md` is bundled here as the
+format spec). Kargah is an independent reimplementation; it is not affiliated
+with Adobe.

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<script>
+/* v16 pre-paint language boot: dedicated FA(RTL) / EN(LTR) experiences.
+   Capture mode (?chrome=0) is ALWAYS en/ltr so MP4 renders stay deterministic. */
+(function () {
+  var l = 'fa';
+  try {
+    if (/[?&]chrome=0/.test(location.search)) l = 'en';
+    else l = localStorage.getItem('c2mp4.lang') || 'fa';
+  } catch (e) { /* private mode */ }
+  if (l !== 'en') l = 'fa';
+  document.documentElement.lang = l;
+  document.documentElement.dir = (l === 'fa' ? 'rtl' : 'ltr');
+  document.documentElement.classList.add('lang-' + l);
+})();
+</script>
+<title>connect2mp4 player</title>
+<link rel="stylesheet" href="player.css">
+<link rel="stylesheet" href="modes/studio.css" id="mode-stylesheet">
+</head>
+<body class="booting">
+
+  <!-- Hand-drawn icon set (1.8px stroke, no emoji anywhere) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.4v13.2c0 .8.9 1.3 1.6.9l10.2-6.6c.6-.4.6-1.4 0-1.8L9.6 4.5c-.7-.4-1.6.1-1.6.9z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.6" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.9" y="5" width="3.6" height="14" rx="1" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-back10" viewBox="0 0 24 24"><path d="M11.5 4.5 8 7.5l3.5 3"/><path d="M8.2 7.5H15a6 6 0 1 1-6 7.7"/><text x="12.6" y="16.4" font-size="7.4" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></symbol>
+      <symbol id="i-fwd10" viewBox="0 0 24 24"><path d="m12.5 4.5 3.5 3-3.5 3"/><path d="M15.8 7.5H9a6 6 0 1 0 6 7.7"/><text x="11.4" y="16.4" font-size="7.4" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></symbol>
+      <symbol id="i-vol-hi" viewBox="0 0 24 24"><path d="M4 9.5v5h3.2L12 18.8V5.2L7.2 9.5H4z" fill="currentColor" stroke="none"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.6a7.6 7.6 0 0 1 0 10.8"/></symbol>
+      <symbol id="i-vol-lo" viewBox="0 0 24 24"><path d="M4 9.5v5h3.2L12 18.8V5.2L7.2 9.5H4z" fill="currentColor" stroke="none"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/></symbol>
+      <symbol id="i-vol-mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.2L12 18.8V5.2L7.2 9.5H4z" fill="currentColor" stroke="none"/><path d="m15.5 9.5 5 5m0-5-5 5"/></symbol>
+      <symbol id="i-cam" viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="12" rx="2.5"/><circle cx="12" cy="12.5" r="3.4"/><path d="M8.5 6.5 9.8 4.5h4.4l1.3 2"/></symbol>
+      <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V5.5C4 4.7 4.7 4 5.5 4H9"/><path d="M15 4h3.5c.8 0 1.5.7 1.5 1.5V9"/><path d="M20 15v3.5c0 .8-.7 1.5-1.5 1.5H15"/><path d="M9 20H5.5C4.7 20 4 19.3 4 18.5V15"/></symbol>
+      <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v3.5C9 8.3 8.3 9 7.5 9H4"/><path d="M20 9h-3.5C15.7 9 15 8.3 15 7.5V4"/><path d="M15 20v-3.5c0-.8.7-1.5 1.5-1.5H20"/><path d="M4 15h3.5C8.3 15 9 15.7 9 16.5V20"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+      <symbol id="i-index" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="5" cy="6.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.15" fill="currentColor" stroke="none"/><circle cx="5" cy="17.5" r="1.15" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.4"/><rect x="13" y="4" width="7" height="7" rx="1.4"/><rect x="4" y="13" width="7" height="7" rx="1.4"/><rect x="13" y="13" width="7" height="7" rx="1.4"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 7.5C4 5.6 5.6 4 7.5 4h9C18.4 4 20 5.6 20 7.5v6c0 1.9-1.6 3.5-3.5 3.5H10l-4.2 3.4c-.6.5-1.8.2-1.8-.9V7.5z"/></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3.1 2.8-5 5.5-5s4.9 1.9 5.5 5"/><path d="M15.5 5.8a3.2 3.2 0 0 1 0 5.4"/><path d="M17.6 14.9c1.6.7 2.6 2.3 2.9 4.6"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></symbol>
+      <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 4.5h7.5L18 9v10.5H6z"/><path d="M13 4.5V9h4.5"/></symbol>
+      <symbol id="i-pen" viewBox="0 0 24 24"><path d="m14.5 5 4.5 4.5L8.5 20 4 20l0-4.5L14.5 5z"/><path d="m12.5 7 4.5 4.5"/></symbol>
+      <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="11.5" rx="1.8"/><path d="M9 20h6M12 16.5V20"/></symbol>
+      <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.5 14.5a7.5 7.5 0 1 1 15 0"/><path d="M12 14.5 15.8 9"/><circle cx="12" cy="14.5" r="1.3" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-cinema" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 9.5h18M3 14.5h18"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M9.5 14.5 14.5 9.5"/><path d="M11 6.5 13 4.5a4.2 4.2 0 0 1 6 6l-2 2"/><path d="M13 17.5l-2 2a4.2 4.2 0 0 1-6-6l2-2"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
+      <symbol id="i-film" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M8 4.5v15M16 4.5v15M3.5 9.5h4.5M3.5 14.5h4.5M16 9.5h4.5M16 14.5h4.5"/></symbol>
+      <symbol id="i-room" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 3.8a8.2 8.2 0 0 1 0 16.4z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 4.2v10"/><path d="m8.2 10.6 3.8 3.8 3.8-3.8"/><path d="M4.5 15.4v2.3c0 .8.6 1.4 1.4 1.4h12.2c.8 0 1.4-.6 1.4-1.4v-2.3"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M5 8h14M5 16h14"/><circle cx="10" cy="8" r="2.1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="16" r="2.1" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.4"/><path d="M5.2 20c.8-3.8 3.4-5.8 6.8-5.8s6 2 6.8 5.8"/></symbol>
+      <symbol id="i-board" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.2"/><path d="M12 4.5h4.3A2.7 2.7 0 0 1 19 7.2v9.6a2.7 2.7 0 0 1-2.7 2.7H12z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 12s3.6-6.2 9-6.2c1.7 0 3.2.5 4.5 1.2M21 12s-3.6 6.2-9 6.2c-1.7 0-3.2-.5-4.5-1.2"/><circle cx="12" cy="12" r="2.7"/><path d="M4.5 4.5l15 15"/></symbol>
+      <symbol id="i-shelf" viewBox="0 0 24 24"><path d="M4.5 4.5v15M9.5 4.5v15"/><path d="M13 5.2l3.9-.9 3.4 14.4-3.9.9z"/><path d="M4.5 8.2h5M4.5 12h5M4.5 15.8h5" opacity=".5"/></symbol>
+      <symbol id="i-ep-next" viewBox="0 0 24 24"><path d="M6.5 6v12"/><path d="M17.5 7.4v9.2c0 .72-.8 1.15-1.4.75l-6.2-4.6a.9.9 0 0 1 0-1.5l6.2-4.6c.6-.4 1.4.03 1.4.75z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-ep-prev" viewBox="0 0 24 24"><path d="M17.5 6v12"/><path d="M6.5 7.4v9.2c0 .72.8 1.15 1.4.75l6.2-4.6a.9.9 0 0 0 0-1.5l-6.2-4.6c-.6-.4-1.4.03-1.4.75z" fill="currentColor" stroke="none"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- Top bar (hidden in ?chrome=0 headless frame capture mode) -->
+  <header id="viewer-header" class="chrome-ui">
+    <div class="header-left">
+      <span class="brand" title="connect2mp4">
+        <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true">
+          <rect x="1.25" y="1.25" width="19.5" height="19.5" rx="6" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/>
+          <path d="M8.6 6.9v8.2c0 .62.68 1 1.2.66l6.3-4.1a.78.78 0 0 0 0-1.32l-6.3-4.1c-.52-.34-1.2.04-1.2.66z" fill="var(--acc)"/>
+        </svg>
+        <span class="brand-word">connect2mp4</span>
+      </span>
+      <span class="head-sep" aria-hidden="true"></span>
+      <span id="session-title" class="session-title" dir="auto">Adobe Connect Session</span>
+      <span id="speaker-pill" class="speaker-pill hidden"><span class="live-dot" aria-hidden="true"></span><span id="speaker-name"></span></span>
+      <button id="shelf-btn" class="hbtn hbtn-text course-only" data-i18n-title="tip_library"><svg class="ic"><use href="#i-shelf"/></svg><span class="hbtn-label" data-i18n="btn_library">کتابخانه</span></button>
+    </div>
+    <div class="header-right">
+      <button id="drawer-toggle-btn" class="hbtn hbtn-icon" data-i18n-title="tip_index"><svg class="ic"><use href="#i-index"/></svg></button>
+      <button id="palette-btn" class="hbtn hbtn-search" data-i18n-title="tip_search">
+        <svg class="ic"><use href="#i-search"/></svg><span class="hbtn-label" data-i18n="search">جستجو</span><kbd class="hbtn-kbd">⌘K</kbd>
+      </button>
+      <button id="stats-btn" class="hbtn hbtn-icon" data-i18n-title="tip_stats"><svg class="ic"><use href="#i-gauge"/></svg></button>
+      <button id="scale-mode-btn" class="hbtn hbtn-text" data-i18n-title="tip_scale" dir="ltr">Fit</button>
+      <button id="source-toggle-btn" class="hbtn hbtn-icon" data-i18n-title="tip_source"><svg class="ic"><use href="#i-link"/></svg></button>
+      <button id="theme-btn" class="hbtn hbtn-icon" data-i18n-title="tip_theme"><svg class="ic"><use href="#i-room"/></svg></button>
+      <button id="board-btn" class="hbtn hbtn-icon" data-i18n-title="tip_board"><svg class="ic"><use href="#i-board"/></svg></button>
+      <button id="export-btn" class="hbtn hbtn-icon" data-i18n-title="tip_export"><svg class="ic"><use href="#i-export"/></svg></button>
+      <button id="lang-btn" class="hbtn hbtn-text" data-i18n-title="tip_lang">EN</button>
+      <button id="help-toggle-btn" class="hbtn hbtn-text" data-i18n-title="tip_help" aria-label="Keyboard shortcuts">?</button>
+      <button id="fullscreen-btn" class="hbtn hbtn-icon" data-i18n-title="tip_fullscreen"><svg class="ic"><use href="#i-expand"/></svg></button>
+    </div>
+  </header>
+
+  <!-- Main workspace: centered stage + collapsible index drawer.
+       In ?chrome=0 capture mode, #workspace collapses to zero chrome so
+       #stage sits at exact (0,0) with its native CSS dimensions. -->
+  <main id="workspace">
+    <div id="stage-viewport">
+      <div id="stage-scaler">
+        <div id="stage"></div>
+      </div>
+
+      <!-- indeterminate activity bar while a heavy seek renders -->
+      <div id="busy-bar" class="chrome-ui" aria-hidden="true"></div>
+
+      <!-- boot splash / load errors -->
+      <div id="load-splash" class="chrome-ui">
+        <div class="splash-card">
+          <svg class="splash-mark" viewBox="0 0 22 22" aria-hidden="true">
+            <rect x="1.25" y="1.25" width="19.5" height="19.5" rx="6" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/>
+            <path d="M8.6 6.9v8.2c0 .62.68 1 1.2.66l6.3-4.1a.78.78 0 0 0 0-1.32l-6.3-4.1c-.52-.34-1.2.04-1.2.66z" fill="var(--acc)"/>
+          </svg>
+          <div class="splash-title" data-i18n="splash_loading">در حال بارگذاری جلسه</div>
+          <div class="splash-bar"><span></span></div>
+          <div id="splash-status" class="splash-status" data-i18n="splash_parsing">در حال خواندن scene.json…</div>
+          <div class="splash-hints">
+            <span><kbd dir="ltr">Space</kbd> <span data-i18n="hint_play">پخش</span></span><span><kbd dir="ltr">⌘K</kbd> <span data-i18n="search">جستجو</span></span><span><kbd dir="ltr">?</kbd> <span data-i18n="hint_shortcuts">میان‌برها</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- shown only when browser autoplay policy requires one click to unlock audio -->
+      <button id="autoplay-prompt" class="chrome-ui hidden" type="button">
+        <svg class="ic ic-lg"><use href="#i-play"/></svg>
+        <span data-i18n="ap_click">برای شروع پخش با صدا کلیک کن</span>
+        <span class="ap-sub"><span data-i18n="ap_or">یا کلید</span> <kbd dir="ltr">Space</kbd></span>
+      </button>
+
+      <!-- seek feedback bubble (YouTube-style) -->
+      <div id="seek-bubble" class="chrome-ui" aria-hidden="true"></div>
+
+      <!-- resume chip -->
+      <div id="resume-chip" class="chrome-ui hidden">
+        <svg class="ic"><use href="#i-clock"/></svg>
+        <span><span data-i18n="resume_from">ادامه از</span> <b id="resume-at" dir="ltr">00:00</b><span data-i18n="q_mark">؟</span></span>
+        <button id="resume-yes" class="chip-btn primary" type="button" data-i18n="resume_yes">ادامه</button>
+        <button id="resume-no" class="chip-btn" type="button" data-i18n-title="dismiss"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+
+      <!-- next-episode chip (course packs, shown when an episode ends) -->
+      <div id="next-ep-chip" class="chrome-ui hidden">
+        <img id="next-ep-poster" alt="" hidden>
+        <span class="nep-text"><span class="nep-kicker" data-i18n="nep_kicker">قسمت بعدی</span><b id="next-ep-title" dir="auto"></b></span>
+        <button id="next-ep-go" class="chip-btn primary" type="button"><svg class="ic"><use href="#i-ep-next"/></svg><span data-i18n="play">پخش</span></button>
+        <button id="next-ep-dismiss" class="chip-btn" type="button" data-i18n-title="dismiss"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+
+      <!-- stats for nerds -->
+      <div id="stats-panel" class="chrome-ui hidden" role="status" data-i18n-aria="stats_aria">
+        <div class="stats-head"><span data-i18n="stats_title">آمار جلسه</span><button id="stats-close" class="chip-btn" type="button"><svg class="ic"><use href="#i-x"/></svg></button></div>
+        <div id="stats-rows"></div>
+      </div>
+    </div>
+
+    <aside id="inspector-drawer" class="chrome-ui hidden">
+      <div class="drawer-tabs">
+        <button class="drawer-tab active" data-tab="chapters" id="tab-btn-chapters"><svg class="ic"><use href="#i-index"/></svg><span data-i18n="tab_shares">پخش‌ها</span></button>
+        <button class="drawer-tab" data-tab="slides" id="tab-btn-slides"><svg class="ic"><use href="#i-grid"/></svg><span data-i18n="tab_slides">اسلایدها</span></button>
+        <button class="drawer-tab" data-tab="chat" id="tab-btn-chat"><svg class="ic"><use href="#i-chat"/></svg><span data-i18n="tab_chat">گفتگو</span></button>
+        <button class="drawer-tab" data-tab="people" id="tab-btn-people"><svg class="ic"><use href="#i-users"/></svg><span data-i18n="tab_people">حاضران</span></button>
+      </div>
+      <div class="drawer-search-wrap" id="drawer-search-wrap">
+        <svg class="ic"><use href="#i-search"/></svg>
+        <input type="search" id="drawer-search" data-i18n-ph="ph_filter" placeholder="پالایش…  ( / )" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="drawer-list" class="drawer-list"></div>
+    </aside>
+  </main>
+
+  <!-- Collapsible URL loader (preserves #scene-url, #assets-url, #load-btn) -->
+  <div id="source-bar" class="chrome-ui hidden">
+    <span class="sb-label" data-i18n="source">منبع</span>
+    <input type="text" id="scene-url" data-i18n-ph="ph_scene" placeholder="نشانی scene.json" spellcheck="false">
+    <input type="text" id="assets-url" data-i18n-ph="ph_assets" placeholder="نشانی assets.json (اختیاری)" spellcheck="false">
+    <button id="load-btn" class="chip-btn primary" data-i18n="load">بارگذاری</button>
+  </div>
+
+  <!-- Bottom transport & timeline (kept LTR in BOTH languages - time is universal) -->
+  <footer id="dev-controls" class="chrome-ui" dir="ltr">
+    <div id="timeline-wrap">
+      <div id="tl-track" role="slider" tabindex="0" data-i18n-aria="tl_aria">
+        <div id="tl-band"></div>
+        <div id="tl-chats"></div>
+        <div id="tl-fill"></div>
+        <div id="tl-head"></div>
+        <div id="tl-tip" class="hidden"></div>
+      </div>
+    </div>
+
+    <div class="transport-row">
+      <div class="transport-left">
+        <button id="skip-back-btn" class="tbtn" data-i18n-title="tip_back10" disabled><svg class="ic"><use href="#i-back10"/></svg></button>
+        <button id="play-btn" class="tbtn play-btn" data-i18n-title="tip_playpause" disabled>
+          <svg class="ic ic-lg"><use id="play-use" href="#i-play"/></svg>
+        </button>
+        <button id="skip-fwd-btn" class="tbtn" data-i18n-title="tip_fwd10" disabled><svg class="ic"><use href="#i-fwd10"/></svg></button>
+        <span id="time-label" class="time-label"><span id="time-cur">00:00</span><span class="tl-sep">/</span><span id="time-total">00:00</span></span>
+        <button id="now-playing" class="now-playing hidden" type="button" data-i18n-title="tip_nowplaying">
+          <svg class="ic np-icon"><use href="#i-doc"/></svg>
+          <span class="np-label" dir="auto"></span>
+          <span class="np-page hidden"></span>
+        </button>
+        <span id="course-nav" class="course-nav course-only hidden">
+          <button id="ep-prev-btn" class="tbtn" data-i18n-title="tip_ep_prev"><svg class="ic"><use href="#i-ep-prev"/></svg></button>
+          <span id="ep-pos" class="ep-pos">1 / 1</span>
+          <button id="ep-next-btn" class="tbtn" data-i18n-title="tip_ep_next"><svg class="ic"><use href="#i-ep-next"/></svg></button>
+        </span>
+      </div>
+
+      <div class="transport-right">
+        <div class="vol-group">
+          <button id="mute-btn" class="tbtn" data-i18n-title="tip_mute"><svg class="ic"><use id="vol-use" href="#i-vol-hi"/></svg></button>
+          <input type="range" id="volume-slider" min="0" max="1" step="0.02" value="1" data-i18n-title="tip_volume" data-i18n-aria="tip_volume">
+        </div>
+        <label class="speed-control" data-i18n-title="tip_speed">
+          <svg class="ic"><use href="#i-gauge"/></svg>
+          <select id="speed-select" data-i18n-aria="tip_speed">
+            <option value="0.5">0.5×</option>
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="1.75">1.75×</option>
+            <option value="2">2×</option>
+            <option value="2.5">2.5×</option>
+            <option value="3">3×</option>
+          </select>
+        </label>
+        <span class="tr-sep" aria-hidden="true"></span>
+        <button id="copy-link-btn" class="tbtn" data-i18n-title="tip_copylink"><svg class="ic"><use href="#i-link"/></svg></button>
+        <button id="screenshot-btn" class="tbtn" data-i18n-title="tip_screenshot"><svg class="ic"><use href="#i-cam"/></svg></button>
+        <button id="cinema-btn" class="tbtn" data-i18n-title="tip_cinema"><svg class="ic"><use href="#i-cinema"/></svg></button>
+        <button id="hideui-btn" class="tbtn" data-i18n-title="tip_hideui"><svg class="ic"><use href="#i-eye-off"/></svg></button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Export Center (E) - configure + run/plan a real MP4/MKV/FLV/WebM/M4A/MP3/GIF render -->
+  <div id="export-modal" class="chrome-ui hidden" role="dialog" data-i18n-aria="tip_export">
+    <div class="export-card">
+      <div class="export-head">
+        <span class="export-title"><svg class="ic"><use href="#i-export"/></svg><span data-i18n="export_session">خروجی گرفتن از جلسه</span></span>
+        <button id="export-close" class="chip-btn" type="button" data-i18n-title="tip_close"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+      <div id="export-body" class="export-body"></div>
+      <div class="export-foot">
+        <div id="export-progress" class="exp-progress hidden" aria-live="polite">
+          <div class="exp-progress-bar"><span id="export-progress-fill"></span></div>
+          <span id="export-progress-note" class="exp-progress-note"></span>
+        </div>
+        <div id="export-actions" class="export-actions"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command palette (Ctrl/⌘+K) -->
+  <div id="palette-modal" class="chrome-ui hidden" role="dialog" data-i18n-aria="tip_search">
+    <div class="palette-card">
+      <div class="palette-input-row">
+        <svg class="ic"><use href="#i-search"/></svg>
+        <input type="text" id="palette-input" data-i18n-ph="ph_palette" placeholder="پرش به پخش‌ها، اسلایدها، گفتگو، حاضران…" autocomplete="off" spellcheck="false">
+        <kbd dir="ltr">esc</kbd>
+      </div>
+      <div id="palette-list" class="palette-list"></div>
+      <div class="palette-foot">
+        <span><kbd dir="ltr">↑</kbd><kbd dir="ltr">↓</kbd> <span data-i18n="pal_nav">حرکت</span></span><span><kbd dir="ltr">↵</kbd> <span data-i18n="pal_jump">پرش</span></span><span><kbd dir="ltr">esc</kbd> <span data-i18n="pal_close">بستن</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard shortcuts -->
+  <div id="shortcuts-modal" class="chrome-ui hidden" role="dialog" data-i18n-aria="tip_help">
+    <div class="shortcuts-card">
+      <div class="shortcuts-head">
+        <span data-i18n="sc_title">میان‌برهای صفحه‌کلید</span>
+        <button id="close-help-btn" class="chip-btn" type="button"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="shortcuts-cols">
+        <div class="shortcuts-grid">
+          <div class="sg-title" data-i18n="sc_playback">پخش</div>
+          <div><kbd dir="ltr">Space</kbd> / <kbd dir="ltr">K</kbd></div><div data-i18n="sc_play">پخش / توقف</div>
+          <div><kbd dir="ltr">←</kbd> / <kbd dir="ltr">→</kbd></div><div data-i18n="sc_seek5">پرش ۵± ثانیه</div>
+          <div><kbd dir="ltr">J</kbd> / <kbd dir="ltr">L</kbd></div><div data-i18n="sc_seek10">پرش ۱۰± ثانیه</div>
+          <div><kbd dir="ltr">,</kbd> / <kbd dir="ltr">.</kbd></div><div data-i18n="sc_step1">گام ۱± ثانیه</div>
+          <div><kbd dir="ltr">0</kbd>–<kbd dir="ltr">9</kbd></div><div data-i18n="sc_pct">پرش به ۰ تا ۹۰٪</div>
+          <div><kbd dir="ltr">[</kbd> / <kbd dir="ltr">]</kbd></div><div data-i18n="sc_speed">کندتر / تندتر</div>
+          <div><kbd dir="ltr">Shift</kbd>+<kbd dir="ltr">N</kbd></div><div data-i18n="sc_next_ep">قسمت بعدی (دوره)</div>
+          <div><kbd dir="ltr">Shift</kbd>+<kbd dir="ltr">P</kbd></div><div data-i18n="sc_prev_ep">قسمت قبلی (دوره)</div>
+        </div>
+        <div class="shortcuts-grid">
+          <div class="sg-title" data-i18n="sc_interface">رابط کاربری</div>
+          <div><kbd dir="ltr">⌘</kbd>/<kbd dir="ltr">Ctrl</kbd>+<kbd dir="ltr">K</kbd></div><div data-i18n="sc_search">جستجوی همه‌چیز</div>
+          <div><kbd dir="ltr">C</kbd></div><div data-i18n="sc_drawer">کشوی فهرست</div>
+          <div><kbd dir="ltr">T</kbd></div><div data-i18n="sc_cinema">حالت سینما</div>
+          <div><kbd dir="ltr">H</kbd></div><div data-i18n="sc_hide">پنهان‌کردن رابط (نمای تمیز)</div>
+          <div><kbd dir="ltr">R</kbd></div><div data-i18n="sc_theme">تم اتاق · استودیو / وفادار</div>
+          <div><kbd dir="ltr">B</kbd></div><div data-i18n="sc_board">وایت‌برد تیره · خط سفید</div>
+          <div data-i18n="sc_gear">چرخ‌دنده‌ی عنوان پادها</div><div data-i18n="sc_gear_sub">تنظیمات گفتگو / حاضران / وایت‌برد</div>
+          <div><kbd dir="ltr">E</kbd></div><div data-i18n="sc_export">خروجی گرفتن از جلسه (MP4/MKV/FLV…)</div>
+          <div><kbd dir="ltr">S</kbd></div><div data-i18n="sc_shot">ذخیره‌ی فریم به‌صورت PNG</div>
+          <div><kbd dir="ltr">D</kbd></div><div data-i18n="sc_stats">آمار جلسه</div>
+          <div><kbd dir="ltr">F</kbd></div><div data-i18n="sc_full">تمام‌صفحه</div>
+          <div><kbd dir="ltr">M</kbd></div><div data-i18n="sc_mute">بی‌صدا</div>
+          <div><kbd dir="ltr">↑</kbd> / <kbd dir="ltr">↓</kbd></div><div data-i18n="sc_vol">صدا ۱۰±٪</div>
+          <div><kbd dir="ltr">/</kbd></div><div data-i18n="sc_filter">پالایش کشو</div>
+          <div><kbd dir="ltr">?</kbd></div><div data-i18n="sc_this">همین پنجره</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating pod-settings menu (opened from a pod title's gear, viewer only) -->
+  <div id="pod-menu" class="chrome-ui hidden" role="menu" data-i18n-aria="pod_settings"></div>
+
+  <!-- Shown only while the interface is hidden (H) - the way back -->
+  <button id="ui-restore" class="chrome-ui" type="button" data-i18n-title="tip_showui">
+    <svg class="ic"><use href="#i-eye-off"/></svg>
+    <span data-i18n="ui_restore">نمایش رابط کاربری</span>
+    <kbd dir="ltr">H</kbd>
+  </button>
+
+  <!-- Toasts -->
+  <div id="toasts" class="chrome-ui" aria-live="polite"></div>
+
+  <!-- Hidden container for synchronized live <audio> track elements -->
+  <div id="audio-pool" class="hidden" aria-hidden="true"></div>
+
+  <script src="player.js"></script>
+</body>
+</html>

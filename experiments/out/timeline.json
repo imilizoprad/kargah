@@ -1,0 +1,600 @@
+{
+ "meta": {
+  "duration_sec": 4.0,
+  "duration_hms": "00:00:04.000"
+ },
+ "streams_found": [
+  "cameraVoip_0_1",
+  "ftchat0",
+  "ftcontent1",
+  "mainstream",
+  "screenshare_1_2",
+  "transcriptstream"
+ ],
+ "pod_continuity": {
+  "pod_23": {
+   "podId": "23",
+   "podName": "گفتگوی کلاسی",
+   "podType": "FtChat",
+   "files_in_order": [
+    "ftchat0"
+   ]
+  },
+  "pod_20": {
+   "podId": "20",
+   "podName": "ارائه اسلاید (Slides)",
+   "podType": "FtContent",
+   "files_in_order": [
+    "ftcontent1"
+   ]
+  },
+  "_unresolved": {
+   "files_in_order": [
+    "cameraVoip_0_1",
+    "mainstream",
+    "screenshare_1_2",
+    "transcriptstream"
+   ]
+  }
+ },
+ "people": {
+  "prof@uni.edu": {
+   "fullName": "دکتر احمدی (Dr. Ahmadi)",
+   "sessions": [
+    {
+     "join_ms": 100.0,
+     "join_hms": "00:00:00.100",
+     "leave_ms": null,
+     "leave_hms": null
+    }
+   ]
+  },
+  "sara@uni.edu": {
+   "fullName": "سارا رضایی",
+   "sessions": [
+    {
+     "join_ms": 250.0,
+     "join_hms": "00:00:00.250",
+     "leave_ms": null,
+     "leave_hms": null
+    }
+   ]
+  }
+ },
+ "attendance_raw": [
+  {
+   "record_id": 101.0,
+   "email": "prof@uni.edu",
+   "fullName": "دکتر احمدی (Dr. Ahmadi)",
+   "join_ms": 100.0,
+   "leave_ms": null
+  },
+  {
+   "record_id": 102.0,
+   "email": "sara@uni.edu",
+   "fullName": "سارا رضایی",
+   "join_ms": 250.0,
+   "leave_ms": null
+  }
+ ],
+ "chat": [
+  {
+   "time_ms": 500.0,
+   "time_hms": "00:00:00.500",
+   "name": "دکتر احمدی",
+   "text": "سلام به همگی، خوش آمدید به جلسه «الگوریتم»!"
+  },
+  {
+   "time_ms": 1600.0,
+   "time_hms": "00:00:01.600",
+   "name": "سارا رضایی",
+   "text": "سلام استاد، صدا و تصویر عالی است 🙏"
+  },
+  {
+   "time_ms": 2600.0,
+   "time_hms": "00:00:02.600",
+   "name": "Dr. Ahmadi",
+   "text": "Switching to live code screen share now."
+  }
+ ],
+ "chat_history_full": [
+  {
+   "time_ms": 500.0,
+   "time_hms": "00:00:00.500",
+   "fromName": "دکتر احمدی",
+   "fromPID": 101.0,
+   "toName": null,
+   "text": "سلام به همگی!",
+   "when_epoch_ms": 1700000000000.0
+  }
+ ],
+ "streams": [
+  {
+   "time_ms": 300.0,
+   "time_hms": "00:00:00.300",
+   "event": "streamAdded",
+   "streamId": "cameraVoip_0",
+   "streamName": "/cameraVoip_0_1",
+   "streamType": "cameraVoip",
+   "publisherRecordId": 101.0,
+   "startTime_ms": 300.0,
+   "publisherName": "دکتر احمدی (Dr. Ahmadi)"
+  },
+  {
+   "time_ms": 2200.0,
+   "time_hms": "00:00:02.200",
+   "event": "streamAdded",
+   "streamId": "screenshare_1",
+   "streamName": "/screenshare_1_2",
+   "streamType": "screenshare",
+   "publisherRecordId": 101.0,
+   "startTime_ms": 2200.0,
+   "publisherName": "دکتر احمدی (Dr. Ahmadi)"
+  },
+  {
+   "time_ms": 3950.0,
+   "time_hms": "00:00:03.950",
+   "event": "streamRemoved",
+   "streamId": "screenshare_1",
+   "streamName": "/screenshare_1_2",
+   "streamType": "screenshare",
+   "publisherRecordId": 101.0,
+   "startTime_ms": null,
+   "publisherName": "دکتر احمدی (Dr. Ahmadi)"
+  },
+  {
+   "time_ms": 3980.0,
+   "time_hms": "00:00:03.980",
+   "event": "streamRemoved",
+   "streamId": "cameraVoip_0",
+   "streamName": "/cameraVoip_0_1",
+   "streamType": "cameraVoip",
+   "publisherRecordId": 101.0,
+   "startTime_ms": null,
+   "publisherName": "دکتر احمدی (Dr. Ahmadi)"
+  }
+ ],
+ "av_streams": {
+  "cameraVoip_0_1": {
+   "duration_sec": 3.817,
+   "duration_hms": "00:00:03.817",
+   "videocodecid": null,
+   "audiocodecid": 6.0,
+   "has_video": false,
+   "has_audio": true
+  },
+  "mainstream": {
+   "duration_sec": 4.0,
+   "duration_hms": "00:00:04.000",
+   "videocodecid": 0.0,
+   "audiocodecid": 0.0,
+   "has_video": false,
+   "has_audio": false
+  },
+  "screenshare_1_2": {
+   "duration_sec": 2.0,
+   "duration_hms": "00:00:02.000",
+   "videocodecid": 2.0,
+   "audiocodecid": null,
+   "has_video": true,
+   "has_audio": false
+  }
+ },
+ "content_catalog": {
+  "13": {
+   "registered_ms": 300.0,
+   "ctID": 13,
+   "shareType": "document",
+   "documentDescriptor": {
+    "downloadUrl": "/system/download?name=alg_slides.pdf"
+   },
+   "label": "alg_slides.pdf"
+  },
+  "14": {
+   "registered_ms": 300.0,
+   "ctID": 14,
+   "shareType": "screen",
+   "screenDescriptor": {
+    "streamID": "screenshare_1",
+    "pubUserID": 101.0
+   },
+   "label": "screenshare_1",
+   "sharerUserId": 101.0
+  }
+ },
+ "share_segments": [
+  {
+   "start_ms": 350.0,
+   "start_hms": "00:00:00.350",
+   "end_ms": 2300.0,
+   "end_hms": "00:00:02.300",
+   "stream": "ftcontent1",
+   "ctID": 13,
+   "shareType": "document",
+   "label": "alg_slides.pdf",
+   "sharerUserId": 101.0,
+   "sharerName": "دکتر احمدی (Dr. Ahmadi)",
+   "documentDescriptor": {
+    "downloadUrl": "/system/download?name=alg_slides.pdf"
+   },
+   "screenDescriptor": null
+  },
+  {
+   "start_ms": 2300.0,
+   "start_hms": "00:00:02.300",
+   "end_ms": null,
+   "end_hms": null,
+   "stream": "ftcontent1",
+   "ctID": 14,
+   "shareType": "screen",
+   "label": "screenshare_1",
+   "sharerUserId": 101.0,
+   "sharerName": "دکتر احمدی (Dr. Ahmadi)",
+   "documentDescriptor": null,
+   "screenDescriptor": {
+    "streamID": "screenshare_1",
+    "pubUserID": 101.0
+   }
+  }
+ ],
+ "content_share_events": {
+  "ftcontent1": [
+   {
+    "time_ms": 350.0,
+    "time_hms": "00:00:00.350",
+    "so": "setContentSo",
+    "changes": [
+     {
+      "code": "change",
+      "name": "sharerID",
+      "newValue": 101.0
+     },
+     {
+      "code": "change",
+      "name": "ctID",
+      "newValue": 13.0
+     }
+    ]
+   },
+   {
+    "time_ms": 2300.0,
+    "time_hms": "00:00:02.300",
+    "so": "setContentSo",
+    "changes": [
+     {
+      "code": "change",
+      "name": "sharerID",
+      "newValue": 101.0
+     },
+     {
+      "code": "change",
+      "name": "ctID",
+      "newValue": 14.0
+     }
+    ]
+   }
+  ]
+ },
+ "whiteboard_state": {
+  "ftcontent1": [
+   {
+    "time_ms": 400.0,
+    "time_hms": "00:00:00.400",
+    "changes": [
+     {
+      "code": "change",
+      "name": "nativeWidth",
+      "newValue": 800.0
+     },
+     {
+      "code": "change",
+      "name": "nativeHeight",
+      "newValue": 600.0
+     },
+     {
+      "code": "change",
+      "name": "currentPage",
+      "newValue": 0.0
+     }
+    ]
+   },
+   {
+    "time_ms": 1400.0,
+    "time_hms": "00:00:01.400",
+    "changes": [
+     {
+      "code": "change",
+      "name": "currentPage",
+      "newValue": 1.0
+     }
+    ]
+   }
+  ]
+ },
+ "whiteboard_shapes": [
+  {
+   "time_ms": 700.0,
+   "time_hms": "00:00:00.700",
+   "stream": "ftcontent1",
+   "page": 0,
+   "shapeId": "101",
+   "action": "change",
+   "shape": {
+    "type": "pencil",
+    "strokeCol": 14692657.0,
+    "strokeWeight": 4.0,
+    "alpha": 0.95,
+    "x": 120.0,
+    "y": 180.0,
+    "width": 480.0,
+    "height": 60.0,
+    "pts": [
+     {
+      "x": 0.0,
+      "y": 0.0
+     },
+     {
+      "x": 0.5,
+      "y": 0.9
+     },
+     {
+      "x": 1.0,
+      "y": 0.1
+     }
+    ]
+   }
+  },
+  {
+   "time_ms": 1500.0,
+   "time_hms": "00:00:01.500",
+   "stream": "ftcontent1",
+   "page": 1,
+   "shapeId": "201",
+   "action": "change",
+   "shape": {
+    "type": "pencil",
+    "strokeCol": 3028032.0,
+    "strokeWeight": 5.0,
+    "alpha": 1.0,
+    "x": 440.0,
+    "y": 90.0,
+    "width": 240.0,
+    "height": 45.0,
+    "pts": [
+     {
+      "x": 0.0,
+      "y": 0.0
+     },
+     {
+      "x": 0.5,
+      "y": 0.8
+     },
+     {
+      "x": 1.0,
+      "y": 0.2
+     }
+    ]
+   }
+  },
+  {
+   "time_ms": 1550.0,
+   "time_hms": "00:00:01.550",
+   "stream": "ftcontent1",
+   "page": 1,
+   "shapeId": "202",
+   "action": "change",
+   "shape": {
+    "type": "rect",
+    "strokeCol": 6193580.0,
+    "strokeWeight": 3.0,
+    "fillCol": -1.0,
+    "x": 64.0,
+    "y": 48.0,
+    "width": 240.0,
+    "height": 120.0,
+    "pts": [
+     {
+      "x": 0.0,
+      "y": 0.0
+     },
+     {
+      "x": 1.0,
+      "y": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "time_ms": 1650.0,
+   "time_hms": "00:00:01.650",
+   "stream": "ftcontent1",
+   "page": 1,
+   "shapeId": "203",
+   "action": "change",
+   "shape": {
+    "type": "ellipse",
+    "strokeCol": 12542314.0,
+    "strokeWeight": 3.0,
+    "fillCol": 10731148.0,
+    "alpha": 0.5,
+    "x": 80.0,
+    "y": 360.0,
+    "width": 200.0,
+    "height": 150.0,
+    "pts": [
+     {
+      "x": 0.0,
+      "y": 0.0
+     },
+     {
+      "x": 1.0,
+      "y": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "time_ms": 1750.0,
+   "time_hms": "00:00:01.750",
+   "stream": "ftcontent1",
+   "page": 1,
+   "shapeId": "204",
+   "action": "change",
+   "shape": {
+    "type": "text",
+    "strokeCol": 13666160.0,
+    "strokeWeight": 2.0,
+    "htmlText": "Hello <b>beast</b>",
+    "x": 300.0,
+    "y": 250.0,
+    "width": 200.0,
+    "height": 100.0,
+    "pts": [
+     {
+      "x": 0.5,
+      "y": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "time_ms": 1850.0,
+   "time_hms": "00:00:01.850",
+   "stream": "ftcontent1",
+   "page": 1,
+   "shapeId": "205",
+   "action": "change",
+   "shape": {
+    "type": "pencil",
+    "strokeCol": 15449962.0,
+    "strokeWeight": 6.0,
+    "x": 400.0,
+    "y": 450.0,
+    "width": 2.0,
+    "height": 2.0,
+    "pts": [
+     {
+      "x": 0.5,
+      "y": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "time_ms": 2000.0,
+   "time_hms": "00:00:02.000",
+   "stream": "ftcontent1",
+   "page": 1,
+   "shapeId": "201",
+   "action": "delete",
+   "shape": null
+  }
+ ],
+ "pdf_state": [],
+ "screen_viewport": [],
+ "screen_cursor": [
+  {
+   "time_ms": 2600.0,
+   "time_hms": "00:00:02.600",
+   "stream": "ftcontent1",
+   "x": 0.42,
+   "y": 0.55,
+   "btn": 0.0,
+   "cursor": 1.0,
+   "windowInteractable": null
+  },
+  {
+   "time_ms": 3100.0,
+   "time_hms": "00:00:03.100",
+   "stream": "ftcontent1",
+   "x": 0.62,
+   "y": 0.38,
+   "btn": 1.0,
+   "cursor": 1.0,
+   "windowInteractable": null
+  }
+ ],
+ "misc_events": [],
+ "pod_layout_events": [],
+ "pod_snapshots_present": [
+  "roomManagerSerialized",
+  "podManagerSerialized",
+  "layoutManagerSerialized"
+ ],
+ "room_info": {
+  "roomSize": {
+   "w": 791.0,
+   "h": 560.0
+  },
+  "isBreakoutSession": false,
+  "usePresentersOnlyArea": false
+ },
+ "layout_geometry": {
+  "L1": {
+   "20": [
+    {
+     "time_ms": 0.0,
+     "x": 0.0,
+     "y": 0.0,
+     "w": 555.0,
+     "h": 560.0,
+     "depth": 2.0,
+     "type": "FtContent"
+    }
+   ],
+   "21": [
+    {
+     "time_ms": 0.0,
+     "x": 560.0,
+     "y": 0.0,
+     "w": 231.0,
+     "h": 170.0,
+     "depth": 3.0,
+     "type": "FtStage"
+    }
+   ],
+   "22": [
+    {
+     "time_ms": 0.0,
+     "x": 560.0,
+     "y": 175.0,
+     "w": 231.0,
+     "h": 155.0,
+     "depth": 4.0,
+     "type": "FtPeopleList"
+    }
+   ],
+   "23": [
+    {
+     "time_ms": 0.0,
+     "x": 560.0,
+     "y": 335.0,
+     "w": 231.0,
+     "h": 225.0,
+     "depth": 5.0,
+     "type": "FtChat"
+    }
+   ]
+  }
+ },
+ "room_layout_changes": [],
+ "pod_info": {
+  "20": {
+   "name": "ارائه اسلاید (Slides)",
+   "type": "FtContent"
+  },
+  "21": {
+   "name": "وب‌کم استاد",
+   "type": "FtStage"
+  },
+  "22": {
+   "name": "حاضران کلاس",
+   "type": "FtPeopleList"
+  },
+  "23": {
+   "name": "گفتگوی کلاسی",
+   "type": "FtChat"
+  }
+ },
+ "parse_errors": []
+}

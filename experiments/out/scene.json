@@ -1,0 +1,459 @@
+{
+ "schema_version": "1.0",
+ "meta": {
+  "duration_sec": 4.0,
+  "duration_hms": "00:00:04.000"
+ },
+ "people": {
+  "prof@uni.edu": {
+   "fullName": "دکتر احمدی (Dr. Ahmadi)",
+   "key": "prof@uni.edu"
+  },
+  "sara@uni.edu": {
+   "fullName": "سارا رضایی",
+   "key": "sara@uni.edu"
+  }
+ },
+ "pods": {
+  "pod_23": {
+   "podId": "23",
+   "podName": "گفتگوی کلاسی",
+   "podType": "FtChat",
+   "files": [
+    "ftchat0"
+   ]
+  },
+  "pod_20": {
+   "podId": "20",
+   "podName": "ارائه اسلاید (Slides)",
+   "podType": "FtContent",
+   "files": [
+    "ftcontent1"
+   ]
+  },
+  "pod_21": {
+   "podId": "21",
+   "podName": "وب‌کم استاد",
+   "podType": "FtStage",
+   "files": []
+  },
+  "pod_22": {
+   "podId": "22",
+   "podName": "حاضران کلاس",
+   "podType": "FtPeopleList",
+   "files": []
+  },
+  "_unresolved_streams": [
+   "cameraVoip_0_1",
+   "mainstream",
+   "screenshare_1_2",
+   "transcriptstream"
+  ]
+ },
+ "room": {
+  "size": {
+   "w": 791.0,
+   "h": 560.0
+  },
+  "activeLayout": "L1",
+  "geometry": {
+   "pod_20": [
+    {
+     "t": 0.0,
+     "x": 0.0,
+     "y": 0.0,
+     "w": 555.0,
+     "h": 560.0,
+     "depth": 2.0
+    }
+   ],
+   "pod_21": [
+    {
+     "t": 0.0,
+     "x": 560.0,
+     "y": 0.0,
+     "w": 231.0,
+     "h": 170.0,
+     "depth": 3.0
+    }
+   ],
+   "pod_22": [
+    {
+     "t": 0.0,
+     "x": 560.0,
+     "y": 175.0,
+     "w": 231.0,
+     "h": 155.0,
+     "depth": 4.0
+    }
+   ],
+   "pod_23": [
+    {
+     "t": 0.0,
+     "x": 560.0,
+     "y": 335.0,
+     "w": 231.0,
+     "h": 225.0,
+     "depth": 5.0
+    }
+   ]
+  },
+  "visibility": {
+   "pod_20": [
+    {
+     "start_ms": 0.0,
+     "end_ms": null
+    }
+   ],
+   "pod_21": [
+    {
+     "start_ms": 0.0,
+     "end_ms": null
+    }
+   ],
+   "pod_22": [
+    {
+     "start_ms": 0.0,
+     "end_ms": null
+    }
+   ],
+   "pod_23": [
+    {
+     "start_ms": 0.0,
+     "end_ms": null
+    }
+   ]
+  }
+ },
+ "tracks": {
+  "audio": [
+   {
+    "id": "track_cameraVoip_0",
+    "streamId": "cameraVoip_0",
+    "publisherPersonId": 101.0,
+    "publisherName": "دکتر احمدی (Dr. Ahmadi)",
+    "has_video": false,
+    "has_audio": true,
+    "start_ms": 300.0,
+    "end_ms": 3980.0,
+    "segments": [
+     {
+      "streamFile": "cameraVoip_0_1",
+      "start_ms": 300.0,
+      "end_ms": 3980.0,
+      "has_video": false,
+      "has_audio": true,
+      "videocodecid": null,
+      "audiocodecid": 6.0,
+      "source_duration_sec": 3.817
+     }
+    ]
+   }
+  ],
+  "video": [],
+  "screenshare": [
+   {
+    "id": "track_screenshare_1",
+    "streamId": "screenshare_1",
+    "publisherPersonId": 101.0,
+    "publisherName": "دکتر احمدی (Dr. Ahmadi)",
+    "has_video": true,
+    "has_audio": false,
+    "start_ms": 2200.0,
+    "end_ms": 3950.0,
+    "segments": [
+     {
+      "streamFile": "screenshare_1_2",
+      "start_ms": 2200.0,
+      "end_ms": 3950.0,
+      "has_video": true,
+      "has_audio": false,
+      "videocodecid": 2.0,
+      "audiocodecid": null,
+      "source_duration_sec": 2.0
+     }
+    ]
+   }
+  ]
+ },
+ "documents": {
+  "13": {
+   "ctID": 13,
+   "shareType": "document",
+   "label": "alg_slides.pdf",
+   "documentDescriptor": {
+    "downloadUrl": "/system/download?name=alg_slides.pdf"
+   },
+   "screenDescriptor": null,
+   "nativeWidth": 800.0,
+   "nativeHeight": 600.0,
+   "pages": {
+    "0": {
+     "shapes": [
+      {
+       "t": 700.0,
+       "shapeId": "101",
+       "action": "change",
+       "shape": {
+        "type": "pencil",
+        "strokeCol": 14692657.0,
+        "strokeWeight": 4.0,
+        "alpha": 0.95,
+        "x": 120.0,
+        "y": 180.0,
+        "width": 480.0,
+        "height": 60.0,
+        "pts": [
+         {
+          "x": 0.0,
+          "y": 0.0
+         },
+         {
+          "x": 0.5,
+          "y": 0.9
+         },
+         {
+          "x": 1.0,
+          "y": 0.1
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "1": {
+     "shapes": [
+      {
+       "t": 1500.0,
+       "shapeId": "201",
+       "action": "change",
+       "shape": {
+        "type": "pencil",
+        "strokeCol": 3028032.0,
+        "strokeWeight": 5.0,
+        "alpha": 1.0,
+        "x": 440.0,
+        "y": 90.0,
+        "width": 240.0,
+        "height": 45.0,
+        "pts": [
+         {
+          "x": 0.0,
+          "y": 0.0
+         },
+         {
+          "x": 0.5,
+          "y": 0.8
+         },
+         {
+          "x": 1.0,
+          "y": 0.2
+         }
+        ]
+       }
+      },
+      {
+       "t": 1550.0,
+       "shapeId": "202",
+       "action": "change",
+       "shape": {
+        "type": "rect",
+        "strokeCol": 6193580.0,
+        "strokeWeight": 3.0,
+        "fillCol": -1.0,
+        "x": 64.0,
+        "y": 48.0,
+        "width": 240.0,
+        "height": 120.0,
+        "pts": [
+         {
+          "x": 0.0,
+          "y": 0.0
+         },
+         {
+          "x": 1.0,
+          "y": 1.0
+         }
+        ]
+       }
+      },
+      {
+       "t": 1650.0,
+       "shapeId": "203",
+       "action": "change",
+       "shape": {
+        "type": "ellipse",
+        "strokeCol": 12542314.0,
+        "strokeWeight": 3.0,
+        "fillCol": 10731148.0,
+        "alpha": 0.5,
+        "x": 80.0,
+        "y": 360.0,
+        "width": 200.0,
+        "height": 150.0,
+        "pts": [
+         {
+          "x": 0.0,
+          "y": 0.0
+         },
+         {
+          "x": 1.0,
+          "y": 1.0
+         }
+        ]
+       }
+      },
+      {
+       "t": 1750.0,
+       "shapeId": "204",
+       "action": "change",
+       "shape": {
+        "type": "text",
+        "strokeCol": 13666160.0,
+        "strokeWeight": 2.0,
+        "htmlText": "Hello <b>beast</b>",
+        "x": 300.0,
+        "y": 250.0,
+        "width": 200.0,
+        "height": 100.0,
+        "pts": [
+         {
+          "x": 0.5,
+          "y": 0.5
+         }
+        ]
+       }
+      },
+      {
+       "t": 1850.0,
+       "shapeId": "205",
+       "action": "change",
+       "shape": {
+        "type": "pencil",
+        "strokeCol": 15449962.0,
+        "strokeWeight": 6.0,
+        "x": 400.0,
+        "y": 450.0,
+        "width": 2.0,
+        "height": 2.0,
+        "pts": [
+         {
+          "x": 0.5,
+          "y": 0.5
+         }
+        ]
+       }
+      },
+      {
+       "t": 2000.0,
+       "shapeId": "201",
+       "action": "delete",
+       "shape": null
+      }
+     ]
+    }
+   },
+   "pdf_state": [],
+   "page_changes": [
+    {
+     "t": 400.0,
+     "page": 0
+    },
+    {
+     "t": 1400.0,
+     "page": 1
+    }
+   ]
+  },
+  "14": {
+   "ctID": 14,
+   "shareType": "screen",
+   "label": "screenshare_1",
+   "documentDescriptor": null,
+   "screenDescriptor": {
+    "streamID": "screenshare_1",
+    "pubUserID": 101.0
+   },
+   "nativeWidth": null,
+   "nativeHeight": null,
+   "pages": {},
+   "pdf_state": [],
+   "page_changes": []
+  }
+ },
+ "events": [
+  {
+   "t": 100.0,
+   "type": "participant_join",
+   "personKey": "prof@uni.edu"
+  },
+  {
+   "t": 250.0,
+   "type": "participant_join",
+   "personKey": "sara@uni.edu"
+  },
+  {
+   "t": 350.0,
+   "type": "share_start",
+   "podKey": "pod_20",
+   "ctID": 13,
+   "shareType": "document",
+   "label": "alg_slides.pdf",
+   "sharerPersonId": 101.0,
+   "sharerName": "دکتر احمدی (Dr. Ahmadi)"
+  },
+  {
+   "t": 500.0,
+   "type": "chat_message",
+   "name": "دکتر احمدی",
+   "text": "سلام به همگی، خوش آمدید به جلسه «الگوریتم»!"
+  },
+  {
+   "t": 1600.0,
+   "type": "chat_message",
+   "name": "سارا رضایی",
+   "text": "سلام استاد، صدا و تصویر عالی است 🙏"
+  },
+  {
+   "t": 2300.0,
+   "type": "share_stop",
+   "podKey": "pod_20",
+   "ctID": 13
+  },
+  {
+   "t": 2300.0,
+   "type": "share_start",
+   "podKey": "pod_20",
+   "ctID": 14,
+   "shareType": "screen",
+   "label": "screenshare_1",
+   "sharerPersonId": 101.0,
+   "sharerName": "دکتر احمدی (Dr. Ahmadi)"
+  },
+  {
+   "t": 2600.0,
+   "type": "chat_message",
+   "name": "Dr. Ahmadi",
+   "text": "Switching to live code screen share now."
+  },
+  {
+   "t": 2600.0,
+   "type": "cursor_move",
+   "podKey": "pod_20",
+   "x": 0.42,
+   "y": 0.55,
+   "btn": 0.0,
+   "cursor": 1.0
+  },
+  {
+   "t": 3100.0,
+   "type": "cursor_move",
+   "podKey": "pod_20",
+   "x": 0.62,
+   "y": 0.38,
+   "btn": 1.0,
+   "cursor": 1.0
+  }
+ ],
+ "source_parse_errors": []
+}

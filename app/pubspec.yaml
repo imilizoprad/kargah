@@ -1,0 +1,27 @@
+name: kargah
+description: "Kargah — open Adobe Connect recordings (.zip) and watch them faithfully: video, screen share, audio, chat, whiteboard, slides, participants. Instant, offline, no transcoding."
+publish_to: 'none'
+
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  archive: ^4.7.1
+  cupertino_icons: ^1.0.8
+  file_picker: ^13.6.3
+  flutter:
+    sdk: flutter
+  google_fonts: ^9.0.0
+  material_ui: ^1.14.0
+  riverpod: ^3.0.0
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  very_good_analysis: ^11.1.0
+
+flutter:
+  uses-material-design: true

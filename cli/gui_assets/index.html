@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>کارگاه — connect2mp4</title>
+<script>
+/* pre-paint boot: language + interface zoom from the local cache (v16) */
+(function () {
+  try {
+    var l = localStorage.getItem('kargah.lang') || 'fa';
+    document.documentElement.lang = l;
+    document.documentElement.dir = (l === 'fa' ? 'rtl' : 'ltr');
+    var z = parseInt(localStorage.getItem('kargah.zoom') || '0', 10);
+    if (z >= 50 && z <= 200) document.documentElement.style.zoom = (z / 100).toFixed(2);
+  } catch (e) { /* private mode */ }
+})();
+</script>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true">
+      <rect x="1.25" y="1.25" width="19.5" height="19.5" rx="6" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/>
+      <path d="M6.2 7.4h6.4M6.2 10.4h9.6M6.2 13.4h4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/>
+      <circle cx="15.4" cy="15.6" r="2.1" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    </svg>
+    <span class="brand-name">کارگاه</span>
+    <span class="head-sep"></span>
+    <span class="brand-sub">connect2mp4</span>
+  </div>
+  <nav class="nav" id="nav">
+    <button class="nav-btn active" data-view="home" type="button" data-i18n="tab_workshop">کارگاه</button>
+    <button class="nav-btn" data-view="library" type="button" data-i18n="tab_library">کتابخانه</button>
+    <button class="nav-btn" data-view="export" type="button" data-i18n="tab_export">خروجی گرفتن</button>
+    <button class="nav-btn" data-view="settings" type="button" data-i18n="tab_settings">تنظیمات</button>
+  </nav>
+  <div class="top-tools">
+    <div class="health" id="health" title=""></div>
+    <span class="head-sep"></span>
+    <button id="lang-btn" class="chip-btn" type="button">EN</button>
+    <button id="jobs-btn" class="chip-btn" type="button" data-i18n="jobs">کارها</button>
+    <button id="doctor-btn" class="chip-btn" type="button" data-i18n="doctor">دکتر</button>
+    <button id="power-btn" class="chip-btn danger" type="button" title="shutdown" data-i18n-title="power_title">⏻</button>
+  </div>
+</header>
+
+<!-- ================= WORKSHOP (HOME) ================= -->
+<main id="view-home" class="view">
+  <section class="intake">
+    <div class="belt" aria-hidden="true"></div>
+    <h1 data-i18n="intake_title">کلاس‌هایت را به کارگاه بسپار</h1>
+    <p class="sub" data-i18n="intake_sub">پوشه‌ی زیپ‌های Adobe Connect را بده؛ کارگاه همه را به یک Course Pack با شلف و پیشرفت تماشا تبدیل می‌کند.</p>
+    <div class="intake-row">
+      <input id="path-input" type="text" spellcheck="false" dir="ltr" data-i18n-ph="path_ph" placeholder="مسیر پوشه… مثلاً C:\Classes\ریاضی">
+      <button id="analyze-btn" class="btn-ghost" type="button" data-i18n="analyze">تحلیل</button>
+      <button id="pick-btn" class="btn-ghost" type="button" data-i18n="pick">انتخاب پوشه…</button>
+    </div>
+    <p class="hint" data-i18n="intake_hint">می‌توانی مسیر را از Explorer (Shift + کلیک راست ← Copy as path) کپی و همین‌جا بچسبانی.</p>
+  </section>
+
+  <section id="wizard" class="wizard hidden">
+    <div class="wiz-head">
+      <span class="chip kind-chip" id="wiz-kind"></span>
+      <span class="wiz-path" id="wiz-path" dir="ltr"></span>
+      <button id="wiz-reset" class="chip-btn" type="button" data-i18n="back">بازگشت</button>
+    </div>
+    <div class="wiz-grid">
+      <label class="fld" id="fld-title">
+        <span data-i18n="course_title">عنوان دوره</span>
+        <input id="course-title" type="text" spellcheck="false">
+      </label>
+      <label class="fld" id="fld-output">
+        <span data-i18n="output_dir">پوشه‌ی خروجی</span>
+        <input id="course-output" type="text" spellcheck="false" dir="ltr">
+      </label>
+    </div>
+    <div class="wiz-table" id="wiz-table"></div>
+    <div class="wiz-options">
+      <label class="switch"><input type="checkbox" id="opt-force"><span class="sw-ui"></span><span data-i18n="opt_force">ساخت مجدد اجباری (نادیده‌گرفتن کش)</span></label>
+      <label class="switch"><input type="checkbox" id="opt-shelf" checked><span class="sw-ui"></span><span data-i18n="opt_shelf">بعد از ساخت، صفحه‌ی «همه دوره‌ها» هم ساخته شود</span></label>
+    </div>
+    <div class="wiz-cta">
+      <button id="start-btn" class="btn-acc" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.4v13.2c0 .8.9 1.3 1.6.9l10.2-6.6c.6-.4.6-1.4 0-1.8L9.6 4.5c-.7-.4-1.6.1-1.6.9z" fill="currentColor"/></svg>
+        <span data-i18n="start_build">شروع ساخت</span>
+      </button>
+      <span class="cli-note" id="cli-note"></span>
+    </div>
+  </section>
+
+  <section id="recent" class="recent hidden">
+    <h2 data-i18n="recent">کارهای اخیر</h2>
+    <div id="recent-list" class="recent-list"></div>
+  </section>
+</main>
+
+<!-- ================= BUILD (production line) ================= -->
+<main id="view-build" class="view hidden">
+  <div class="build-top">
+    <button id="back-btn" class="chip-btn" type="button" data-i18n="back">بازگشت</button>
+    <div class="job-head">
+      <span class="job-title" id="job-title"></span>
+      <span class="chip status-chip" id="job-status"></span>
+    </div>
+    <div class="ring-wrap">
+      <svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="ring-bg" cx="32" cy="32" r="26"/>
+        <circle class="ring-fg" id="ring-fg" cx="32" cy="32" r="26"/>
+      </svg>
+      <span class="ring-num" id="ring-num"></span>
+    </div>
+    <div class="job-stats" id="job-stats"></div>
+    <button id="cancel-btn" class="chip-btn danger hidden" type="button" data-i18n="cancel">لغو</button>
+  </div>
+
+  <div class="line-head" id="line-head"></div>
+  <div id="episodes" class="episodes"></div>
+  <div id="export-progress" class="export-progress hidden">
+    <div class="pbar"><div class="pbar-fill" id="pbar-fill"></div></div>
+    <div class="pbar-note" id="pbar-note"></div>
+  </div>
+  <div id="done-panel" class="done-panel hidden"></div>
+
+  <section class="logbox" id="logbox">
+    <button id="log-toggle" class="log-toggle" type="button">
+      <span data-i18n="log">لاگ موتور</span><span class="chev" id="log-chev">▴</span>
+    </button>
+    <pre id="log-view" dir="ltr" class="hidden"></pre>
+  </section>
+</main>
+
+<!-- ================= LIBRARY ================= -->
+<main id="view-library" class="view hidden">
+  <section class="page-head">
+    <h1 data-i18n="lib_title">کتابخانه‌ی دوره‌ها</h1>
+    <p class="sub" data-i18n="lib_sub">پوشه‌ای که Course Packها داخلش ساخته شده را بده؛ کارگاه همه را با پوستر، مدت و آمار نشان می‌دهد.</p>
+    <div class="intake-row">
+      <input id="lib-path" type="text" spellcheck="false" dir="ltr" data-i18n-ph="path_ph" placeholder="مسیر پوشه…">
+      <button id="lib-scan" class="btn-ghost" type="button" data-i18n="lib_scan">اسکن</button>
+      <button id="lib-pick" class="btn-ghost" type="button" data-i18n="pick">انتخاب پوشه…</button>
+    </div>
+  </section>
+  <section id="lib-result" class="hidden">
+    <div class="lib-meta" id="lib-meta"></div>
+    <div id="packs-grid" class="packs-grid"></div>
+    <div id="lib-raw" class="raw-note"></div>
+  </section>
+</main>
+
+<!-- ================= EXPORT STATION ================= -->
+<main id="view-export" class="view hidden">
+  <section class="page-head">
+    <h1 data-i18n="exp_title">ایستگاه خروجی</h1>
+    <p class="sub" data-i18n="exp_sub">یک جلسه‌ی «ساخته‌شده» (Course Pack، پوشه‌ی sessions/NN یا scene.json) را بده و همان را به MP4/MKV/WebM/M4A/… تبدیل کن — همان موتور رندر، همان کیفیت.</p>
+    <div class="intake-row">
+      <input id="exp-source" type="text" spellcheck="false" dir="ltr" placeholder="C:\…\my_course  ·  …\sessions\01  ·  …\scene.json">
+      <button id="exp-check" class="btn-ghost" type="button" data-i18n="exp_check">بررسی منبع</button>
+    </div>
+  </section>
+  <section id="exp-panel" class="exp-panel hidden">
+    <div class="exp-info" id="exp-info"></div>
+    <div class="exp-row">
+      <label class="fld"><span data-i18n="exp_episode">قسمت</span>
+        <select id="exp-episode"></select>
+      </label>
+      <label class="fld"><span data-i18n="exp_format">قالب</span>
+        <select id="exp-format"></select>
+      </label>
+      <label class="fld"><span data-i18n="exp_quality">کیفیت</span>
+        <select id="exp-quality"></select>
+      </label>
+      <label class="fld"><span data-i18n="exp_mode">تم اتاق</span>
+        <select id="exp-mode"></select>
+      </label>
+    </div>
+    <div class="exp-row">
+      <label class="fld"><span data-i18n="exp_from">از (mm:ss یا ثانیه)</span>
+        <input id="exp-start" type="text" dir="ltr" placeholder="0">
+      </label>
+      <label class="fld"><span data-i18n="exp_to">تا (خالی = آخر)</span>
+        <input id="exp-end" type="text" dir="ltr" placeholder="">
+      </label>
+    </div>
+    <div class="exp-estimate" id="exp-estimate"></div>
+    <div class="wiz-cta">
+      <button id="exp-start-btn" class="btn-acc" type="button" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.4v13.2c0 .8.9 1.3 1.6.9l10.2-6.6c.6-.4.6-1.4 0-1.8L9.6 4.5c-.7-.4-1.6.1-1.6.9z" fill="currentColor"/></svg>
+        <span data-i18n="exp_start">شروع خروجی</span>
+      </button>
+      <span class="cli-note" id="exp-note"></span>
+    </div>
+  </section>
+</main>
+
+<!-- ================= SETTINGS ================= -->
+<main id="view-settings" class="view hidden">
+  <section class="page-head">
+    <h1 data-i18n="set_title">تنظیمات کارگاه</h1>
+    <p class="sub" data-i18n="set_sub">همه‌چیز روی همین ماشین ذخیره می‌شود (~/.connect2mp4) و برای ساختن‌های بعدی هم می‌ماند.</p>
+  </section>
+  <section class="set-group">
+    <h2 data-i18n="set_audio">صوت</h2>
+    <p class="set-hint" data-i18n="set_audio_hint">بیت‌ریت AAC برای بخش‌های فقط‌صوتی (مونو). پیش‌فرض ۶۴k برای صدای کلاس شفاف است — یک کلاس ۹۰ دقیقه‌ای از ~۴۷۶ مگ WAV به ~۴۳ مگ می‌رسد.</p>
+    <div class="seg" id="br-seg" role="radiogroup"></div>
+  </section>
+  <section class="set-group">
+    <h2 data-i18n="set_display">نمایش</h2>
+    <p class="set-hint" data-i18n="set_zoom_label">بزرگ‌نمایی رابط کاربری</p>
+    <div class="seg" id="zoom-seg" role="radiogroup"></div>
+    <p class="set-hint" data-i18n="set_zoom_hint">اگر حروف ریز است بزرگ‌ترش کن؛ اگر جا کم است کوچک‌تر. همان‌جا ذخیره می‌شود.</p>
+  </section>
+  <section class="set-group">
+    <h2 data-i18n="set_behavior">رفتار</h2>
+    <label class="switch"><input type="checkbox" id="set-chain"><span class="sw-ui"></span><span data-i18n="opt_shelf">بعد از ساخت، صفحه‌ی «همه دوره‌ها» هم ساخته شود</span></label>
+    <label class="switch"><input type="checkbox" id="set-auto"><span class="sw-ui"></span><span data-i18n="set_auto">بعد از تمام‌شدن هر کار، خروجی را خودکار باز کن</span></label>
+  </section>
+  <section class="set-group">
+    <h2 data-i18n="set_history">تاریخچه</h2>
+    <p class="set-hint" data-i18n="set_history_hint">کارهای تمام‌شده در ~/.connect2mp4/kargah_history.json می‌مانند.</p>
+    <button id="clear-history-btn" class="btn-ghost danger" type="button" data-i18n="set_clear">پاک کردن تاریخچه‌ی کارها</button>
+  </section>
+  <section class="set-group">
+    <h2 data-i18n="set_about">درباره</h2>
+    <p class="set-hint" id="set-about" dir="ltr"></p>
+  </section>
+</main>
+
+<!-- ================= JOBS DRAWER ================= -->
+<aside id="jobs-drawer" class="drawer hidden" aria-label="jobs">
+  <div class="drawer-head">
+    <h2 data-i18n="jobs">کارها</h2>
+    <button id="drawer-close" class="chip-btn" type="button">✕</button>
+  </div>
+  <div id="jobs-list" class="jobs-list"></div>
+</aside>
+
+<!-- ================= DOCTOR MODAL ================= -->
+<div id="modal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 data-i18n="doctor">دکتر محیط</h2>
+      <button id="modal-close" class="chip-btn" type="button">✕</button>
+    </div>
+    <pre id="doctor-out" dir="ltr"></pre>
+  </div>
+</div>
+
+<!-- ================= INSPECT MODAL ================= -->
+<div id="inspect-modal" class="modal hidden">
+  <div class="modal-card wide">
+    <div class="modal-head">
+      <h2 data-i18n="ins_title">بازرسی آرشیو</h2>
+      <button id="inspect-close" class="chip-btn" type="button">✕</button>
+    </div>
+    <div id="inspect-body" class="inspect-body"></div>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<div id="shutdown-overlay" class="shutdown hidden">
+  <div>
+    <svg class="brand-mark big" viewBox="0 0 22 22" aria-hidden="true">
+      <rect x="1.25" y="1.25" width="19.5" height="19.5" rx="6" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/>
+      <path d="M6.2 7.4h6.4M6.2 10.4h9.6M6.2 13.4h4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/>
+      <circle cx="15.4" cy="15.6" r="2.1" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    </svg>
+    <p data-i18n="shutdown_msg">کارگاه بسته شد — این صفحه دیگر کار نمی‌کند.</p>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+/* "studio" room theme: the recorded session layers (pods, chat, attendees,
+   share surfaces) restyled into the same design language as the viewer
+   chrome - deep neutrals, hairline borders, type-coded accent dots, amber
+   signal color. The room GEOMETRY (pod positions/sizes, #stage 1280x906)
+   still comes from scene.room via player.js inline styles and is identical
+   to faithful mode; this file only changes appearance, never position.
+   A render mode is purely a stylesheet like this one - see
+   docs/ARCHITECTURE.md's "Render modes" section.
+
+   Capture note: this stylesheet contains NO transitions/animations on
+   purpose - `render --mode studio` steps frames deterministically and a
+   mid-frame CSS transition would smear captured MP4s.
+
+   Documents stay white on purpose: slides/whiteboards are paper on a dark
+   desk, which keeps recorded content at full contrast (dark-mode-inverting
+   the actual content would falsify it). The share pod's SVG palette lives
+   inside the SVG itself (player.js injects a room-scoped <style> so
+   serialized screenshots carry the right colors too). */
+
+#stage {
+  width: 1280px;
+  height: 906px; /* same contract as faithful.css - H.264 needs even dimensions */
+  background:
+    radial-gradient(1150px 480px at 50% -160px, rgba(240, 166, 60, 0.045), transparent 62%),
+    linear-gradient(#0d1016, #0a0c11 55%, #090b0f);
+}
+
+/* ---- pods: dark glass panels with hairline borders ---- */
+.pod {
+  background: #141924;
+  color: #c3cbd9;
+  border: 1px solid #273041;
+  border-radius: 8px;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.42),
+    0 2px 6px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+}
+
+.pod-title {
+  background: linear-gradient(#1c2331, #161c28);
+  color: #98a2b6;
+  border-bottom: 1px solid #273041;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 5px 10px 5px 25px;
+  position: relative;
+}
+
+/* type-coded status dot (mirrors the Shares-tab hue language) */
+.pod-title::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: #525d70;
+}
+.pod[data-pod-type="FtContent"]   .pod-title::before { background: #f0a63c; } /* share/whiteboard */
+.pod[data-pod-type="FtChat"]      .pod-title::before { background: #5aa9a0; } /* chat        */
+.pod[data-pod-type="FtPeopleList"] .pod-title::before { background: #948bce; } /* attendees   */
+.pod[data-pod-type="FtStage"]     .pod-title::before { background: #e5484d; } /* camera      */
+
+/* ---- share pod: dark desk texture; the page floats like a lightbox ----
+   (the SVG hatch/viewer-column colors are themed inside the SVG itself so
+   screenshots stay correct - see ROOM_SVG_STYLE in player.js) */
+.pod-share-body {
+  background: repeating-linear-gradient(45deg, #171c26 0 3px, #131822 3px 6px) !important; /* overrides the light letterbox inline style */
+}
+.pod-share-body video { background: #000; }
+
+/* ---- chat: quiet dark rows, sender hues shared with the index drawer ----
+   (--sc is emitted per message by player.js; faithful mode ignores it) */
+.pod-chat-body { background: transparent; padding: 6px 8px; }
+.chat-msg { color: #c3cbd9; margin-bottom: 6px; line-height: 1.45; }
+.chat-msg .sender { color: var(--sc, #7fa8d8); font-weight: 600; }
+.pod-chat-body::-webkit-scrollbar { width: 9px; }
+.pod-chat-body::-webkit-scrollbar-thumb {
+  background: #273041;
+  border-radius: 5px;
+  border: 2px solid #141924;
+}
+.pod-chat-body::-webkit-scrollbar-track { background: transparent; }
+
+/* ---- attendees: presence rows with a live dot ---- */
+.pod-attendees-body { background: transparent; padding: 5px 7px; }
+.attendee {
+  color: #bfc7d6;
+  padding: 2.5px 6px 2.5px 19px;
+  position: relative;
+  border-radius: 4px;
+}
+.attendee::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -2.5px;
+  border-radius: 50%;
+  background: #3f8f6d;
+  box-shadow: 0 0 4px rgba(76, 195, 138, 0.45);
+}
+.pod-attendees-body::-webkit-scrollbar { width: 9px; }
+.pod-attendees-body::-webkit-scrollbar-thumb {
+  background: #273041;
+  border-radius: 5px;
+  border: 2px solid #141924;
+}
+.pod-attendees-body::-webkit-scrollbar-track { background: transparent; }
+
+/* ---- camera pods & placeholders ---- */
+.pod-video-body { background: #000; }
+.no-video-placeholder, .no-share-placeholder {
+  color: #66707f;
+  background: transparent;
+  letter-spacing: 0.02em;
+}
+.pod-generic-body { color: #66707f; }

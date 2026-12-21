@@ -1,0 +1,55 @@
+/* "faithful" render mode: pixel-accurate pod positions/sizes from the real
+   recorded room geometry (scene.room - see docs/FINDINGS.md #12-13), not a
+   fixed grid. player.js computes every pod's left/top/width/height from
+   scene.room.geometry and scene.room.size and applies them as inline
+   styles - this stylesheet only controls appearance (colors/fonts/stage
+   size), never position. A different render mode is purely a different
+   stylesheet like this one; player.js itself never changes - see
+   docs/ARCHITECTURE.md's "Render modes" section.
+
+   Theme: Adobe Connect classic LIGHT room, colors sampled from a real AC
+   recording screenshot (user reference 617):
+     room background #f3f4f5, pod border 1px #383838, pod title gradient
+     #e0e0e0 -> #cdcdcd with #333 text, white pod bodies, chat senders in
+     muted blue. The share pod's hatch surface / viewer column live in
+     player.js's SVG (same palette). */
+
+#stage {
+  width: 1280px;
+  height: 906px; /* room's real 791:560 aspect ratio at 1280 wide (905.9),
+                    rounded to an even number - H.264 requires even
+                    width/height, see docs/FINDINGS.md */
+  background: #f3f4f5;
+}
+
+.pod {
+  background: #ffffff;
+  color: #333333;
+  border: 1px solid #383838;
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* Adobe Connect pod chrome: light gray gradient title bar with dark text
+   (sampled #e0e0e0 -> #cdcdcd in the reference). */
+.pod-title {
+  background: linear-gradient(#e0e0e0, #cdcdcd);
+  color: #333333;
+  border-bottom: 1px solid #b8b8b8;
+}
+
+/* ---- Attendees pod: white list, dark text (AC classic people list) ---- */
+.pod-attendees-body { background: #ffffff; }
+.attendee { color: #333333; padding: 1px 0; }
+
+/* ---- Chat pod: white body, muted-blue sender names like AC's chat ---- */
+.pod-chat-body { background: #ffffff; }
+.chat-msg { color: #333333; }
+.chat-msg .sender { color: #2f6fa5; }
+
+/* ---- Share pod surfaces: the SVG paints the AC hatch + viewer column;
+     keep the body white behind it, and give placeholders a light look ---- */
+.pod-share-body { background: #ffffff; }
+.pod-video-body { background: #000; }
+.no-video-placeholder, .no-share-placeholder { color: #8a8f94; background: #e8e9ea; }
+.pod-generic-body { color: #8a8f94; }

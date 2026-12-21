@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mainstream>
+<Message time="300"><Object><code><![CDATA[change]]></code><name><![CDATA[13]]></name><newValue><![CDATA[<ctID><![CDATA[13]]></ctID><theName><![CDATA[alg_slides.pdf]]></theName><shareType><![CDATA[document]]></shareType><contentW><![CDATA[800]]></contentW><contentH><![CDATA[600]]></contentH><playbackFileName><![CDATA[/p123456/output/alg_slides.pdf?download=alg_slides.pdf]]></playbackFileName>]]></newValue></Object><String><![CDATA[setContentSo]]></String></Message>
+<Message time="300"><Object><code><![CDATA[change]]></code><name><![CDATA[14]]></name><newValue><![CDATA[<ctID><![CDATA[14]]></ctID><theName><![CDATA[Screen Share]]></theName><shareType><![CDATA[screen]]></shareType><contentW><![CDATA[0]]></contentW><contentH><![CDATA[0]]></contentH>]]></newValue></Object><String><![CDATA[setContentSo]]></String></Message>
+<Message time="300"><Object><streamName><![CDATA[/cameraVoip_0_1]]></streamName><streamType><![CDATA[cameraVoip]]></streamType></Object><String><![CDATA[streamAdded]]></String></Message>
+<Message time="2200"><Object><streamName><![CDATA[/screenshare_1_2]]></streamName><streamType><![CDATA[screenshare]]></streamType></Object><String><![CDATA[streamAdded]]></String></Message>
+<Message time="3950"><Object><streamName><![CDATA[/screenshare_1_2]]></streamName><streamType><![CDATA[screenshare]]></streamType></Object><String><![CDATA[streamRemoved]]></String></Message>
+</mainstream>

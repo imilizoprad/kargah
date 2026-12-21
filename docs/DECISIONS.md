@@ -1,0 +1,339 @@
+# DECISIONS.md — key architecture decisions and why
+
+Each decision records: what we chose, what we rejected, the evidence
+(`experiments/RESULTS.md`), and the trade-off we accept. Written before any
+app code, per the "design before coding" rule.
+
+---
+
+## D1 — Rebuild as a Flutter app, not a web/Python app
+
+**Chosen:** Flutter (Dart), one codebase → Android, iOS, macOS, Windows, Linux.
+
+**Why:** the product requirement is "desktop and mobile from one codebase"
+with native feel, instant open, low memory/battery, and a polished UI. Flutter
+gives a single UI toolkit + a mature media ecosystem (media_kit) + first-class
+desktop and mobile support, and Dart is a fine language for the parser (E5
+proved a from-scratch Dart AMF0/FLV parser is correct and fast: 4102 messages
+in 94 ms).
+
+**Rejected:**
+- *Stay Python + web player* (the old project): violates "no browser", needs a
+  server or file:// CORS workarounds, weak mobile story.
+- *Native per-platform* (Kotlin + Swift + C#): 3–5× the code, no shared UI.
+- *React Native / .NET MAUI*: weaker media/FLV ecosystem, less proven for this.
+
+**Trade-off accepted:** Flutter desktop is newer than mobile; we mitigate by
+testing all 5 platforms in CI from Slice 0 and keeping the parser/UI pure
+enough that platform quirks stay at the edges.
+
+---
+
+## D2 — Media stack: media_kit + custom `full`-flavor libmpv (nellymoser included)
+
+**Chosen:** `media_kit` + `media_kit_video` (MIT) for the complete player
+(decode + render + A/V sync + seek + speed), backed by a **custom `full`-flavor
+libmpv** that adds the Nellymoser decoder, bundled per platform via
+media_kit's documented custom-lib path. Linux uses the system libmpv (already
+has nellymoser + vp6).
+
+**Evidence (E1, E7):**
+- media_kit's default libmpv decodes **VP6** (screen-share/webcam video) and
+  demuxes **FLV** on every platform — verified by code-unique string markers
+  in the actual shipped `libmpv.so` / `libmpv-2.dll` / `Avcodec.framework`.
+- But the default flavor **lacks Nellymoser** on Android/iOS/macOS/Windows
+  (4/5 platforms); only the `full` flavor (and Linux's system libmpv) has it.
+- The `full` flavor is **permissively licensed** (MIT-like: Ilya Zhuravlev /
+  sfan5 / birros), so the app stays open-source-clean.
+- E3 proves direct FLV playback is instant (cold open ~13 ms, seek < 40 ms),
+  so no transcode step is needed for responsiveness.
+
+**Rejected:**
+- *fvp / mdk-sdk*: has every codec on every platform, but is **proprietary**
+  ("Commercial" license, no LICENSE file, source not published; upstream
+  issues #5/#300 and the Fladder discussion confirm it's unfree). A
+  proprietary media dependency is a dealbreaker for a flagship **open-source**
+  release. (E7)
+- *ffmpeg_kit_flutter_new (full-gpl)*: GPL-3.0 (x264/x265/xvid/vid.stab) would
+  force GPL-3.0 on the whole app. (E7)
+- *Audio-transcode-first* (old project's `assets.py` approach: nellymoser→AAC,
+  VP6→H264, then play MP4): E6 measured ~122× realtime on desktop = ~1 min for
+  a 2-hour session, and **3–6 min on a mid-range phone** — a direct violation
+  of "no waiting / instant". Rejected as a playback prerequisite. (It survives
+  only as an optional *export* feature, out of v1 scope.)
+- *Pure-Dart Nellymoser decoder*: no existing package (pub search empty);
+  writing + verifying a codec from scratch is exactly the kind of risk the
+  experiment phase is meant to avoid when a proven decoder exists. Rejected
+  for v1 (could revisit as a zero-dependency optimization later).
+
+**Fallback (documented contingency, DECISIONS D2b):** if bundling custom
+libmpv per platform proves too heavy for v1, ship **media_kit for video +
+`ffmpeg_kit_flutter_new_full` (LGPL-3.0, all decoders incl. nellymoser + vp6
+on all 5 platforms — verified in the actual AAR) for Nellymoser audio
+decode→PCM**, synced to media_kit's position. More moving parts and fiddlier
+sync, but zero custom native builds. The session-clock design (D4) makes the
+sync layer explicit and testable either way.
+
+**Trade-off accepted:** custom libmpv builds are a one-time native-infra task
+(fork the 3 build repos — libmpv-android-video-build, libmpv-darwin-build,
+libmpv-win32-video-build — add `nellymoser` to the decoder list, publish
+versioned releases). This is real maintenance, but it's the *documented*
+media_kit path, it's done once, and it buys perfect single-player sync +
+permissive licensing + direct playback. The fallback (D2b) exists if it
+bites.
+
+---
+
+## D3 — Parser: pure Dart, written against FINDINGS.md, verified vs Python reference
+
+**Chosen:** a from-scratch Dart AMF0 + FLV + archive parser (`amf0.dart`,
+`flv.dart`, `archive_parser.dart`) plus a `scene_builder.dart` that produces a
+`Session` object mirroring the old project's `scene.json` shape.
+
+**Why Dart, not FFI-to-ffmpeg or Rust:**
+- The parser is *not* media decoding — it's AMF0/FLV/zip *metadata* parsing.
+  E5 proved a ~150-line Dart implementation is correct (Persian survives, all
+  event types decode) and fast (94 ms for 4102 messages). No native dependency
+  = trivially testable, no FFI surface, runs identically on all 5 platforms.
+- The old project's Python parser is the **spec**, not the implementation: we
+  port its *semantics* (the event schema, pod-continuity rules, stability
+  lessons) and verify byte-for-byte parity on golden archives. We do **not**
+  copy its code structure (per the brief).
+
+**Rejected:**
+- *Rust via flutter_rust_bridge*: faster in theory, but adds a whole native
+  toolchain + FFI boundary for a task Dart already does in <200 ms. Overkill.
+- *Reuse the Python parser via a sidecar process*: violates "no server /
+  instant", adds a runtime dependency, breaks mobile.
+- *media_kit/ffmpeg for metadata parsing*: they don't expose AMF0 script-data
+  semantics; we'd still write the event classifier.
+
+**Stability rules carried over verbatim (FINDINGS #9):** one bad AMF0 tag →
+skip + report (never crash the archive); NaN/Infinity sanitized; missing/empty
+dir fails loudly; bad ctID guarded. These are regression-tested, not just
+documented.
+
+**Trade-off accepted:** we reimplement instead of reuse. The golden-data
+parity test (DESIGN §7) is the safety net that makes this acceptable.
+
+---
+
+## D4 — One session clock; media segments are offset sources, not independent players
+
+**Chosen:** a single `SessionClock` (play/pause/seek/speed) is the one source
+of truth for "where are we in the session (ms)". Each A/V **segment** (a raw
+`.flv` file + its `[start_ms, end_ms]` window from the scene model) is a media
+source positioned at `start_ms`; the clock maps wall-clock → session-ms and
+drives both media positions and the event timeline. Reconnect segments hand
+off at their boundaries; gaps are never filled with invented content.
+
+**Why (E4):** each AC FLV runs on its **own per-file clock** (audio 0…3805 ms,
+video 0…1900 ms in the golden data — they are not globally aligned). The
+session clock comes from the parser's stream-lifecycle mapping
+(`streamAdded.startTime`, segment `start_ms`/`end_ms`). Treating segments as
+offset sources on one clock is the only model that keeps N presenter streams +
+the event timeline coherent, and it's exactly what the scene model already
+produces.
+
+**Rejected:** "one player per stream, each free-running" (drift guaranteed by
+E4's per-file clocks); "pre-mux everything into one MP4" (that's the
+transcode-first path E6 rejected).
+
+**Trade-off accepted:** segment hand-off at reconnect boundaries needs care
+(a presenter dropping/rejoining 11 times = 11 segments on one logical track —
+the old project's duplicate-track bug, fixed before shipping, is a regression
+test here).
+
+---
+
+## D5 — Keep the old project's *scene-model* separation; drop everything else
+
+**Chosen:** the two-layer model — `timeline.json`-equivalent (raw decode) and
+`scene.json`-equivalent (`Session`: mode-independent, ids resolved, tracks
+merged, documents enriched) — because it earned its keep in the old project
+(multiple render modes, scrub-safe seeking, clean testing). The player and any
+future export mode consume only `Session`, never raw AMF0/FLV.
+
+**Dropped from the old project:** the headless-Chromium capture pipeline
+(`render/capture.py` + `capture_driver.js` + `mux.py`), the CLI/TUI
+(`cli/`), the course-pack/shelf builder (`course`/`shelf`), the WebSocket live
+capture (`legacy/`), and the XML-first parsing path (kept only as the
+`.xml`-only-stream fallback, exactly as the old project does).
+
+**Why keep scene-model, drop the rest:** the capture/mux pipeline exists to
+*render to MP4* — a different product (conversion) that v1 explicitly excludes
+(DESIGN §1.2). The CLI/TUI and course builder are workflow tools, not the
+player. The scene model is the *architecture* that makes the player testable
+and extensible; that's the part worth keeping.
+
+**Trade-off accepted:** we lose the old project's export feature in v1. It's
+a clean later add-on (a `Session` + a frame renderer + an encoder), not a
+rewrite.
+
+---
+
+## D6 — Zip reading: Dart `archive` package, in-place, no forced extraction
+
+**Chosen:** `package:archive` (pure Dart, no native deps) to read the `.zip`
+in place; streams are decoded lazily on demand, not all extracted up front.
+
+**Why:** AC archives are plain zips (E: golden zip reads cleanly); `archive`
+is maintained, pure-Dart, and handles the deflate entries. Lazy per-stream
+decode keeps memory flat on 2-hour archives with many streams (DESIGN §10).
+
+**Rejected:** extracting the whole zip to a temp dir first (wasteful for a
+"dozens of recordings" library; the old project's `unzip -d extracted/` step
+is a CLI convenience, not a player requirement); native unzip via FFI (no
+benefit).
+
+**Edge cases handled (from FINDINGS/README):** Persian filenames in the zip
+archive; split-part / unreadable archives reported+skipped not crashed;
+`.xml`-only streams (flv stripped) still yield duration/codec-ids/events via
+the XML fallback (D3); `indexstream` skipped when `mainstream` present
+(FINDINGS #2).
+
+---
+
+## D7 — PDF/PPTX document policy: provided → fetch(PDF-only) → placeholder → blank
+
+**Chosen:** the old project's exact policy chain, kept as a **product
+constraint**: the archive never contains the source document, only a
+filename/size/`downloadUrl`. **PPTX can never be fetched from the server —
+only PDF** (hard-gated by extension, regression-tested, unreachable by
+construction). PPTX goes straight to placeholder/blank unless a local source
+file is provided.
+
+**Why:** this is a hard Adobe Connect platform constraint the old project
+learned the expensive way (FINDINGS #11, README). Re-deriving it wrong would
+mean pointless network calls and broken expectations. The placeholder keeps
+annotations at the correct scale/position even without the real page.
+
+**Trade-off accepted:** slides show as placeholders until the user provides a
+source file (or an opt-in PDF fetch succeeds). That's honest and matches the
+archive's actual content.
+
+---
+
+## D8 — State management: Riverpod (v3) + immutable Session objects
+
+**Chosen:** `riverpod` for app state (session, playback, settings, library),
+with the parsed `Session` as an immutable object that UI widgets observe.
+
+**Why:** Riverpod is the current mainstream choice for Flutter app state,
+scales from widget-local to app-wide, has excellent testability (override
+providers in tests), and avoids the context-walking of `provider`/InheritedWidget
+for a app this size. Immutable `Session` + derived selectors keep the player
+UI a pure function of (Session, clock, settings) — which is exactly what makes
+the golden-data and scrub-safety tests clean.
+
+**Rejected:** `provider` (older, less testable for derived state); BLoC (more
+boilerplate than this app needs); raw `setState`/InheritedWidget (doesn't
+scale to settings + library + playback + per-pod state).
+
+**Trade-off accepted:** Riverpod v3 is a major version with a newer API; we
+pin it and isolate its usage behind small providers so an upgrade is contained.
+
+---
+
+## D9 — RTL/Persian: full bilingual experiences, Vazirmatn, never a blend
+
+**Chosen:** two complete, dedicated experiences — a full Persian/RTL one
+(incl. Persian digits) and a full English/LTR one — sharing one toggle and one
+remembered choice, exactly like the old project's "v16 bilingual by design"
+rule. Typography: **Vazirmatn** (the old project already ships
+`Vazirmatn-*.woff2`; we bundle the same family). All text (names, chat,
+labels, dates) goes through BiDi-correct rendering; `Directionality` is set
+per-region, never assumed.
+
+**Why:** Persian/RTL users are a **core** audience (the brief), and every real
+archive seen so far carries Persian content. The old project's "never a blend"
+rule exists because blended LTR/RTL layouts are where RTL UIs actually break.
+Flutter's rich text + `Directionality` + a proper Persian font handle this
+well *if* it's a first-class requirement, not an afterthought.
+
+**Rejected:** automatic/best-effort RTL (produces the blended breakage the old
+project explicitly avoided); a single LTR layout with mirrored icons (fails on
+chat bubbles, participant lists, scrubber direction).
+
+**Trade-off accepted:** two experiences = more surface to test. Mitigated by
+golden-widget tests with Persian strings in CI.
+
+---
+
+## D10 — Testing: golden-data parity is the spine; CI on all 5 platforms
+
+**Chosen:** the Dart parser's output is asserted **field-for-field against the
+Python reference parser** on every golden archive (synthetic + large + any
+real archives added later), plus error-injection regressions (FINDINGS #9),
+integration (open→Session→render→assert), and performance budgets. CI builds
+and tests all 5 platforms on every push.
+
+**Why:** the brief says "use the old Python code and the sample archives as
+golden data to verify the new parser" and "verified by you, not by me". The
+Python parser is the only complete, battle-tested spec of the archive format
+that exists; making parity with it a hard CI gate is the strongest possible
+correctness guarantee we can give without real-device farms.
+
+**Trade-off accepted:** we must keep the Python reference runnable in CI (it
+is — pure stdlib + the golden archives). If the Python parser ever changes,
+the Dart parser must follow; that's a feature (one spec, two implementations,
+cross-checked), not a bug.
+
+---
+
+## D11 — Licensing: permissive/LGPL only; app is open-source-clean
+
+**Chosen:** app license **MIT** (or Apache-2.0 — decide at release; both
+permissive). Dependencies restricted to MIT / BSD / LGPL (dynamic-link /
+replacable) — never GPL, never proprietary.
+
+**Verified clean (E7):** media_kit (MIT), libmpv full flavor (permissive),
+ffmpeg_kit_flutter_new_full (LGPL-3.0, fallback only), Dart `archive` (BSD),
+Riverpod (MIT), Vazirmatn (OFL), pdfx (MIT/PDF.js-derived — check at use).
+
+**Explicitly excluded:** fvp/mdk (proprietary), full-gpl ffmpeg-kit (GPL-3.0),
+any x264/x265-dependent path (GPL).
+
+**Trade-off accepted:** LGPL ffmpeg-kit (the D2b fallback) requires ship-
+notices + replacability care; documented in the repo's license/notice files.
+
+---
+
+## D2c — Windows-only scope: the media path resolves cleanly (addendum, 2026-12-21)
+
+**Scope change from Master:** v1 targets **Windows desktop only** (no mobile).
+This removes the 5-platform libmpv matrix from D2 and lets the Windows audio
+path be settled with evidence instead of contingency.
+
+**New evidence (experiments/RESULTS.md E8):**
+- The official mpv Windows builds (shinchiro, SourceForge) ship a current
+  **`libmpv-2.dll` (2026-11-08, mpv 0.41-gen)** that contains the
+  **Nellymoser decoder** (`Nellymoser works only…` marker), **VP6**
+  (`End of AC stream reached in vp6_parse_coeff`), the **FLV demuxer**
+  (`Concatenated FLV detected`), and H.264 — all verified by code-unique
+  string markers in the actual DLL. The same holds for the standalone
+  `mpv.exe` (121 MB, all-in-one).
+- media_kit's bundled Windows libmpv (2023-09-24) still **lacks Nellymoser**
+  (E1), and `media_kit_libs_windows_video` has no newer release — but its
+  `windows/CMakeLists.txt` hardcodes the libmpv archive URL/MD5, so a local
+  `dependency_override` fork (or a CMake cache override) can point it at the
+  official 2026 `libmpv-2.dll` + headers. Same ABI (`libmpv-2.dll`,
+  `include/mpv/*.h`), same drop-in shape media_kit already expects.
+
+**Decision (Windows v1):** use **media_kit + media_kit_video** with a
+local fork / override of `media_kit_libs_windows_video` that bundles the
+**official 2026-11 `libmpv-2.dll`** (Nellymoser + VP6 + FLV + H.264, GPL-free
+— mpv's Windows builds are LGPL, no x264). This keeps the single-player
+perfect-sync architecture (D4) with **zero custom codec builds** — we reuse
+an upstream official release instead of forking a build repo.
+
+**Fallback (unchanged, D2b):** if the media_kit override proves fragile, the
+LGPL `ffmpeg_kit_flutter_new_full` audio path still stands; and for a
+Windows-only build there is also the option of driving the official
+`libmpv-2.dll` directly over FFI (no media_kit) — more work, kept as a last
+resort.
+
+**Trade-off accepted:** we pin a specific official libmpv release (2026-11-08)
+and carry its LGPL notice + a download/verify step in CI (MD5/SHA pinned, like
+media_kit already does). One dependency to track instead of five platform
+builds.
