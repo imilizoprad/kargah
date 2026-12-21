@@ -1,7 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kargah/parser/amf0.dart';
 import 'package:kargah/parser/archive.dart';
@@ -18,9 +18,9 @@ void main() {
     late OpenedArchive opened;
 
     setUpAll(() async {
-      final bytes = await rootBundle.load('test/golden_synth.zip');
+      final bytes = File('test/golden_synth.zip').readAsBytesSync();
       opened = openArchive(
-        bytes.buffer.asUint8List(),
+        bytes,
         sourceName: 'golden_synth.zip',
       );
     });
@@ -111,10 +111,10 @@ void main() {
     late OpenedArchive opened;
 
     setUpAll(() async {
-      final tj = await rootBundle.loadString('test/golden_timeline.json');
+      final tj = File('test/golden_timeline.json').readAsStringSync();
       timeline = jsonDecode(tj) as Map<String, dynamic>;
-      final bytes = await rootBundle.load('test/golden_synth.zip');
-      opened = openArchive(bytes.buffer.asUint8List());
+      final bytes = File('test/golden_synth.zip').readAsBytesSync();
+      opened = openArchive(bytes);
     });
 
     test('Persian attendee names survive the FLV binary path', () {
@@ -219,8 +219,8 @@ void main() {
 
   group('large golden archive (performance + scale)', () {
     test('parses 4000+ messages well under the budget', () async {
-      final bytes = await rootBundle.load('test/golden_large.zip');
-      final opened = openArchive(bytes.buffer.asUint8List());
+      final bytes = File('test/golden_large.zip').readAsBytesSync();
+      final opened = openArchive(bytes);
       expect(opened.errors, isEmpty);
 
       final sw = Stopwatch()..start();
