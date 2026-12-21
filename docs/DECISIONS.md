@@ -337,3 +337,39 @@ resort.
 and carry its LGPL notice + a download/verify step in CI (MD5/SHA pinned, like
 media_kit already does). One dependency to track instead of five platform
 builds.
+
+---
+
+## D12 — Windows-only scope confirmed; parser slice built and verified (addendum, 2026-12-21)
+
+Master confirmed: **v1 = Windows desktop only** (no phone). This:
+
+- Removes the 5-platform libmpv matrix from D2. The Windows media path is
+  settled by E8/D2c: media_kit + a pinned official 2026-11 `libmpv-2.dll`
+  (Nellymoser + VP6 + FLV + H.264, LGPL-clean) via a local override of
+  `media_kit_libs_windows_video`. No custom codec builds.
+- Lets CI target `windows-latest` only (`.github/workflows/ci.yml`), which is
+  also where the app will actually run for Master.
+
+**Slice 0 + Slice 1 are now built and verified** (commits `7a5a0da`,
+`fae6417`):
+
+- Flutter scaffold (Windows-first), strict analysis
+  (`very_good_analysis` + `strict-casts/inference/raw-types`), `dart format`
+  clean, CI workflow (analyze + format + test + Windows release build).
+- Pure-Dart parser: `lib/parser/amf0.dart` (AMF0 decoder + FLV tag reader,
+  bounds-guarded, replace-on-invalid-UTF8), `lib/parser/archive.dart` (zip →
+  streams, FLV-authoritative, graceful degradation).
+- **Golden-data parity tests** (`test/archive_golden_test.dart`): the Dart
+  parser is checked against the reference Python `timeline.json` on the
+  synthetic golden archive — Persian names survive the FLV binary path,
+  content catalog (ctID 13 document / 14 screen) decodes, whiteboard shape
+  count matches the reference exactly (7), chat bubbles decode.
+- **Error-injection regressions** (legacy FINDINGS #9): corrupt zip, empty
+  zip, corrupt FLV body — all reported, none crash.
+- **Performance**: the large golden archive (4102 script messages: 2000 chat
+  + 1000 history + 1000 whiteboard shapes) parses in **134 ms** in the Dart
+  test VM — well under the 2 s CI budget and consistent with the 94 ms
+  experiment (E5). Instant-open is achievable.
+
+26 tests pass; `flutter analyze --fatal-infos` and `dart format` are clean.
