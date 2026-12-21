@@ -373,3 +373,37 @@ Master confirmed: **v1 = Windows desktop only** (no phone). This:
   experiment (E5). Instant-open is achievable.
 
 26 tests pass; `flutter analyze --fatal-infos` and `dart format` are clean.
+
+---
+
+## D13 — Slice 2/3b built; step-3 harness ready; Windows CI is the first real playback run (addendum, 2026-12-22)
+
+Master re-ordered the work: **3b (thin playback + Windows CI integration test)
+→ 2 (room stage) → real archives**. All three are now in place:
+
+- **Slice 3b** (`c3dfff3`): `MediaKitBackend` + pure `SegmentScheduler`;
+  real VP6+Nellymoser fixture (`test/fixture/ac_like_vp6_nelly.flv`, CC-BY-NC,
+  video stream copied from a genuine VP6 source); Windows CI integration test
+  (`test/integration/windows_playback_test.dart`) that opens it headless via
+  the pinned official `libmpv-2.dll` and asserts decoders/geometry/clock/seek;
+  `tool/ci/fetch_libmpv.ps1` (SHA-256-pinned download). **The first actual
+  execution of that test is GitHub Actions on `windows-latest` — not this
+  sandbox (Linux, no libmpv) and not Master's machine.** Everything short of
+  running it is verified: fixture codecs match the dll's decoder markers (E8),
+  both SHA-256 pins check out, the test compiles and skips cleanly off-Windows.
+- **Slice 2** (`9044a4f`): `RoomLayoutResolver` + `RoomStage` (real pod
+  positions/visibility/depth on the 791×560 canvas) + `HomeScreen` (open →
+  room + transport). 9 new tests (7 resolver + 2 widget).
+- **Step-3 harness** (`a2df40c`): `tool/archive_bench.dart` reports open time,
+  peak RSS, seek latency (mean/p95/max), and content counts for any archive;
+  verified on the golden archives. **Blocked only on Master providing the real
+  2-hour archives** — then it is one command:
+  `dart run tool/archive_bench.dart <recording.zip>`.
+
+The pure `SegmentScheduler` was extracted from `media_backend.dart` into
+`lib/player/segment_scheduler.dart` (platform-free) so the bench and tests run
+headless without pulling media_kit/Flutter/dart:ui.
+
+**Not verified** (carried forward): real Windows playback execution (CI's job),
+visual quality on a real display, file_picker's native dialog, Persian/RTL
+typography (Slice 5), and any real 2-hour archive (awaiting Master's files).
