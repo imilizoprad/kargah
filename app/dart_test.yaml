@@ -1,0 +1,11 @@
+# Dart test configuration.
+#
+# The Windows playback integration test (test/integration/) is tagged
+# `integration` and requires the pinned libmpv-2.dll (fetched by
+# tool/ci/fetch_libmpv.ps1). It skips automatically when libmpv is absent, so
+# the default `flutter test` stays green on every platform.
+#
+# Run the integration suite explicitly on a configured Windows box:
+#   flutter test --tags integration
+tags:
+  integration:

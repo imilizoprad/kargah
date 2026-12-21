@@ -1,4 +1,5 @@
-# Kargah CI — analyze, format-check, and test on every push.
+# Kargah CI — analyze, format-check, test, build Windows, and run the
+# libmpv playback integration test on a real Windows runner.
 
 name: CI
 
@@ -9,7 +10,7 @@ on:
 
 jobs:
   analyze-test:
-    name: Analyze / Format / Test (Windows)
+    name: Analyze / Format / Test
     runs-on: windows-latest
     defaults:
       run:
@@ -32,7 +33,7 @@ jobs:
       - name: Analyze
         run: flutter analyze --fatal-infos
 
-      - name: Test
+      - name: Test (unit + golden-data; integration skips without libmpv)
         run: flutter test
 
   build-windows:
@@ -61,3 +62,36 @@ jobs:
         with:
           name: kargah-windows
           path: app/build/windows/x64/runner/Release/
+
+  playback-integration:
+    name: libmpv VP6/Nellymoser playback integration (Windows)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Fetch + verify pinned libmpv-2.dll
+        shell: pwsh
+        run: ./tool/ci/fetch_libmpv.ps1
+
+      - name: Point media_kit at the pinned libmpv
+        shell: pwsh
+        run: |
+          $envLine = Get-Content tool/ci/libmpv/libmpv.env -Raw
+          $path = ($envLine -split '=', 2)[1]
+          echo "LIBMPV_LIBRARY_PATH=$path" >> $env:GITHUB_ENV
+          echo "Using libmpv at: $path"
+
+      - name: Run playback integration test (real VP6+Nellymoser, headless)
+        run: flutter test --tags integration test/integration/windows_playback_test.dart
