@@ -7,8 +7,8 @@ faithfully — video, screen share, audio, chat, whiteboard, slides,
 participants — **instantly, offline, with no transcoding and no browser**.
 Persian/RTL is a first-class experience, not an afterthought.
 
-> **Status: early development (Slice 0–1).** Windows desktop is the first
-> target. See [DESIGN.md](DESIGN.md) for the plan and
+> **Status: early development (Slice 0–1 done).** Windows desktop is the
+> first and current target. See [DESIGN.md](DESIGN.md) for the plan and
 > [docs/DECISIONS.md](docs/DECISIONS.md) for why the architecture is the
 > way it is.
 
@@ -95,7 +95,7 @@ README_LEGACY_CONNECT2MP4.md   the prior Python project's README (format history
 ## Roadmap (v1 → later)
 
 - [x] Slice 0 — scaffold, strict analysis, CI (Windows)
-- [ ] Slice 1 — pure-Dart parser + golden-data parity tests
+- [x] Slice 1 — pure-Dart parser + golden-data parity tests (26 tests, 4102-msg archive in 134 ms)
 - [ ] Slice 2 — instant open + faithful room stage
 - [ ] Slice 3 — direct VP6/Nellymoser playback + session clock
 - [ ] Slice 4 — chat, whiteboard, slides, cursor, participants
