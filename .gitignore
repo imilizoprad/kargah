@@ -1,0 +1,36 @@
+# Dart/Flutter
+app/.dart_tool/
+app/.packages
+app/build/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/android/
+app/ios/
+app/macos/
+app/linux/
+app/web/
+*.iml
+
+# Python (legacy reference parser + experiments)
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Experiments: generated media + build artifacts (regenerable, see experiments/RESULTS.md)
+experiments/out/media/
+experiments/out/large/extracted/
+experiments/out/synth/extracted/
+experiments/dart_probe/.dart_tool/
+experiments/dart_probe/build/
+experiments/dart_probe/.flutter-plugins*
+experiments/dart_probe/android/
+experiments/dart_probe/ios/
+experiments/dart_probe/macos/
+experiments/dart_probe/windows/
+experiments/dart_probe/linux/
+experiments/dart_probe/web/
+experiments/dart_probe/example/
+
+# OS
+.DS_Store
+Thumbs.db
