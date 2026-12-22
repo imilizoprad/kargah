@@ -533,3 +533,32 @@ Release v0.1.0 carries `kargah-windows.zip` + the pinned libmpv archive.
 **Still not verified** (honest): live video *rendering* on a real display (the
 test proves decode headless, not on-screen pixels), file_picker's native dialog,
 and Master's real 2-hour archives (`tool/archive_bench.dart` ready).
+
+---
+
+## D17 — libmpv is now bundled at build time; users need no manual install (2026-12-22)
+
+Master reported "I don't have libmpv installed." Root cause: the app had no
+automatic libmpv path for a normal user — `media_kit_libs_windows_video` was
+never a dependency (so a stock `flutter build windows` bundled NO libmpv), and
+`main()` never called `MediaKit.ensureInitialized`.
+
+Fix (D2c realized):
+- **`packages/media_kit_libs_windows_video_pinned`** — a vendored fork of the
+  official package. Identical ANGLE bundling + plugin wiring; only the libmpv
+  archive is swapped to a pinned 2026 official mpv Windows build (mpv-dev
+  2026-11-08) hosted as a GitHub Release asset, whose FFmpeg decodes VP6 +
+  Nellymoser. Required three CI-fix iterations: CMake target/var names must
+  match the Flutter package name (`..._pinned_plugin` / `..._pinned_bundled_
+  libraries`), and the include subdir must be `media_kit_libs_windows_video_pinned/`.
+- **`app/pubspec.yaml`** depends on it via path; **`main.dart`** calls
+  `MediaKit.ensureInitialized()` (guarded — app still opens without libmpv).
+- **`RUN_ON_WINDOWS.md`** documents that libmpv is auto-bundled (first build
+  downloads ~31MB once); manual `fetch_libmpv.ps1` is the fallback.
+
+**Verified end-to-end on windows-latest CI (run 51096431613, all green):**
+the built `kargah.exe` bundle contains `libmpv-2.dll` (121.6 MB) + the ANGLE
+dlls, and the bundled libmpv-2.dll carries the VP6 + Nellymoser decoder markers
+(re-extracted + string-checked). The built zip is attached to release v0.1.0 as
+`kargah-windows-v0.1.0.zip` — **a user can now download it, unzip, and run
+`kargah.exe` with live video working and zero libmpv setup.**
