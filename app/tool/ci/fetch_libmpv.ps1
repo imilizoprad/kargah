@@ -34,6 +34,11 @@ $ExpectedSize = 31733282
 # Tried in order; each is SHA-256 verified, so a corrupt serve from one mirror
 # falls through to the next rather than failing the build.
 $Urls = @(
+    # Primary: GitHub Release asset on this repo (stable, GitHub-hosted, no
+    # SourceForge anti-bot — runners were getting a 136KB HTML interstitial
+    # from SourceForge's load-balanced mirrors). SHA-256 verified below regardless.
+    "https://github.com/imilizoprad/kargah/releases/download/v0.1.0/$ArchiveName",
+    # Fallbacks: SourceForge explicit mirrors.
     "https://unlimited.dl.sourceforge.net/project/mpv-player-windows/libmpv/$ArchiveName",
     "https://master.dl.sourceforge.net/project/mpv-player-windows/libmpv/$ArchiveName",
     "https://downloads.sourceforge.net/project/mpv-player-windows/libmpv/$ArchiveName",
