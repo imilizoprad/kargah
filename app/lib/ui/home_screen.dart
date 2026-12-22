@@ -1133,8 +1133,7 @@ class _ChapterTimeline extends StatelessWidget {
           final width = constraints.maxWidth;
           return GestureDetector(
             onTapDown: (details) {
-              final frac =
-                  (details.localPosition.dx / width).clamp(0.0, 1.0);
+              final frac = (details.localPosition.dx / width).clamp(0.0, 1.0);
               onSeek(frac * durationMs);
             },
             child: Stack(
@@ -1155,8 +1154,8 @@ class _ChapterTimeline extends StatelessWidget {
                   top: 9,
                   width: width *
                       (durationMs <= 0
-                              ? 0
-                              : (positionMs / durationMs).clamp(0.0, 1.0)),
+                          ? 0
+                          : (positionMs / durationMs).clamp(0.0, 1.0)),
                   child: Container(
                     height: 3,
                     color: theme.colorScheme.primary,
@@ -1165,13 +1164,12 @@ class _ChapterTimeline extends StatelessWidget {
                 // Chapter markers.
                 for (var i = 0; i < chapters.length; i++)
                   Positioned(
-                    left: (width *
-                            (chapters[i].t / durationMs).clamp(0.0, 1.0)) -
-                        3,
+                    left:
+                        (width * (chapters[i].t / durationMs).clamp(0.0, 1.0)) -
+                            3,
                     top: 4,
                     child: Tooltip(
-                      message:
-                          '${chapters[i].title}  (${_fmt(chapters[i].t)})',
+                      message: '${chapters[i].title}  (${_fmt(chapters[i].t)})',
                       child: GestureDetector(
                         onTap: () => onSeek(chapters[i].t),
                         child: Container(

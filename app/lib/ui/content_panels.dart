@@ -252,9 +252,11 @@ class _BoardPanelState extends State<BoardPanel> {
     // Total pages: the highest page index referenced by page_changes or the
     // pages map, + 1. (A whiteboard/PDF with N visited pages has indices
     // 0..N-1.)
-    var maxPage = doc.pages.isEmpty ? 0 : doc.pages.keys
-        .map((k) => int.tryParse(k) ?? 0)
-        .reduce((a, b) => a > b ? a : b);
+    var maxPage = doc.pages.isEmpty
+        ? 0
+        : doc.pages.keys
+            .map((k) => int.tryParse(k) ?? 0)
+            .reduce((a, b) => a > b ? a : b);
     for (final pc in doc.pageChanges) {
       if (pc.page > maxPage) maxPage = pc.page;
     }
@@ -285,9 +287,8 @@ class _BoardPanelState extends State<BoardPanel> {
                   tooltip: 'Previous page',
                   icon: const Icon(Icons.chevron_left),
                   visualDensity: VisualDensity.compact,
-                  onPressed: page > 0
-                      ? () => setState(() => _pageOffset--)
-                      : null,
+                  onPressed:
+                      page > 0 ? () => setState(() => _pageOffset--) : null,
                 ),
                 Text('Page ${page + 1} / $totalPages'),
                 IconButton(
