@@ -157,7 +157,7 @@ class RoomStage extends StatelessWidget {
 
   /// Optional per-pod visual override. Return null to use the default
   /// placeholder.
-  final Widget Function(BuildContext, Pod, Rect)? podBuilder;
+  final Widget? Function(BuildContext, Pod, Rect)? podBuilder;
 
   /// Whether to draw pod name labels (Slice 5 may tie this to a setting).
   final bool showLabels;
@@ -242,7 +242,7 @@ class _PodBox extends StatelessWidget {
   final double canvasH;
   final bool showLabel;
   final VoidCallback? onTap;
-  final Widget Function(BuildContext, Pod, Rect)? podBuilder;
+  final Widget? Function(BuildContext, Pod, Rect)? podBuilder;
 
   @override
   Widget build(BuildContext context) {

@@ -11,19 +11,23 @@
 /// before a video surface is mounted.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:kargah/parser/amf0.dart';
 import 'package:kargah/parser/archive.dart';
+import 'package:kargah/parser/extractor.dart';
 import 'package:kargah/parser/scene_builder.dart';
 import 'package:kargah/parser/session.dart';
+import 'package:kargah/player/media_backend.dart';
 import 'package:kargah/player/session_clock.dart';
 import 'package:kargah/player/shortcuts.dart';
 import 'package:kargah/ui/content_panels.dart';
 import 'package:kargah/ui/room_stage.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 
 /// The home screen: an open-archive button + the room stage once a session is
 /// loaded.
@@ -46,9 +50,25 @@ class _HomeScreenState extends State<HomeScreen> {
   int _panelIndex = 0; // 0 = chat, 1 = people, 2 = board
   bool _panelVisible = true;
 
+  // Live playback (Slice 3b backend + the Share-pod video surface).
+  MediaKitBackend? _backend;
+  String? _extractedDir;
+  VideoController? _videoController;
+  bool _mediaReady = false;
+
   @override
   void dispose() {
     _clock?.dispose();
+    // Fire-and-forget: dispose is synchronous; the backend's async teardown
+    // (player.dispose) runs in the background. Nothing depends on its result.
+    unawaited(_backend?.dispose() ?? Future<void>.value());
+    // Clean up the extracted temp dir (best-effort; ignore failures).
+    final dir = _extractedDir;
+    if (dir != null) {
+      try {
+        Directory(dir).deleteSync(recursive: true);
+      } on Object catch (_) {}
+    }
     super.dispose();
   }
 
@@ -92,19 +112,58 @@ class _HomeScreenState extends State<HomeScreen> {
     final session = buildSession(messages);
 
     _clock?.dispose();
+    await _backend?.dispose();
     final clock = SessionClock(session)..addListener(_onClockTick);
+
+    // Extract the archive's stream files to a temp dir so the media layer can
+    // open each A/V segment by path (live video in the Share pod).
+    final extractDir = await Directory.systemTemp.createTemp('kargah_');
+    final extraction = await extractArchiveToDisk(opened, extractDir.path);
+    if (extraction.errors.isNotEmpty && mounted) {
+      // Non-fatal: some streams failed to write; playback degrades for those.
+      // The status banner already reflects archive-level warnings.
+      debugPrint('extract warnings: ${extraction.errors.join('; ')}');
+    }
 
     if (!mounted) return;
     setState(() {
       _session = session;
       _clock = clock;
       _archiveName = file.uri.pathSegments.last;
+      _extractedDir = extractDir.path;
       _busy = false;
+      _mediaReady = false;
       _statusMessage = opened.errors.isEmpty
           ? null
           : 'Opened with ${opened.errors.length} warning(s): '
               '${opened.errors.first.error}';
     });
+
+    // Start the playback backend (opens the active segment, follows the clock).
+    // Guarded: if libmpv is unavailable (e.g. a dev machine without it), the
+    // app still shows the room + panels; only live video is unavailable.
+    try {
+      final backend = MediaKitBackend(
+        session: session,
+        extractedDir: extractDir.path,
+        onSegmentMissing: (streamFile, trackId) {
+          if (mounted) {
+            setState(() {
+              _statusMessage = 'Missing media segment: $streamFile';
+            });
+          }
+        },
+      );
+      _backend = backend;
+      await backend.start(clock);
+      if (mounted) setState(() => _mediaReady = true);
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() {
+          _statusMessage = 'Playback unavailable (libmpv?): $e';
+        });
+      }
+    }
   }
 
   void _onClockTick() {
@@ -289,6 +348,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     SnackBar(content: Text('Pod: $label')),
                   );
                 },
+                podBuilder: _buildPodVisual,
               );
               if (!wide) {
                 return _StageWithPanelButton(
@@ -354,6 +414,24 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+  }
+
+  /// Builds a pod's visual: the Share pod (FtContent) gets a live video
+  /// surface once media is ready; every other pod uses the stage default.
+  ///
+  /// The video surface is driven by the [MediaKitBackend]'s player via a
+  /// [VideoController] (media_kit_video). When media isn't available (no
+  /// libmpv, or no active share segment), this returns null so [RoomStage]
+  /// falls back to its labeled placeholder — graceful degradation.
+  Widget? _buildPodVisual(BuildContext context, Pod pod, Rect rect) {
+    if (pod.podType != 'FtContent') return null; // only the Share pod has video
+    final backend = _backend;
+    if (backend == null || !_mediaReady) return null;
+    final player = backend.player;
+    // Create (once) a VideoController bound to the backend's player. Attaching
+    // it flips mpv to vid=auto + enables rendering into the texture.
+    _videoController ??= VideoController(player);
+    return SharePodVideo(controller: _videoController!, rect: rect);
   }
 
   Widget _buildTransport(BuildContext context, SessionClock clock) {
@@ -651,6 +729,43 @@ class _PanelTab extends StatelessWidget {
               Text(label, style: theme.textTheme.labelSmall),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The live video surface for the Share pod: renders the [MediaKitBackend]'s
+/// player output into a media_kit_video [Video] texture, fitted into the pod's
+/// rectangle on the room stage.
+///
+/// This is the UI half of the Slice 3b playback path: the backend owns the
+/// player + segment scheduling; this widget just presents its frames. When the
+/// backend has no active video segment, [Video] shows mpv's own empty state.
+class SharePodVideo extends StatelessWidget {
+  /// Creates the Share-pod video surface.
+  const SharePodVideo({
+    required this.controller,
+    required this.rect,
+    super.key,
+  });
+
+  /// The video controller bound to the backend's player.
+  final VideoController controller;
+
+  /// The pod rectangle on the stage (used for fit/aspect hints).
+  final Rect rect;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(3),
+      child: ColoredBox(
+        color: Colors.black,
+        child: Video(
+          controller: controller,
+          width: rect.width,
+          height: rect.height,
         ),
       ),
     );

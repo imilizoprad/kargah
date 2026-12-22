@@ -96,6 +96,12 @@ void main() {
       );
       await player.open(Media(fixture.absolute.path), play: false);
 
+      // media_kit defaults to vid=no when no VideoController is attached (to
+      // avoid redundant decoding). For this headless test we WANT the VP6
+      // decoder to run so we can assert decoded frames — flip vid to auto.
+      // vo stays 'null' (no rendering), vid=auto decodes without a surface.
+      await player.setVideoTrack(VideoTrack.auto());
+
       // Wait for the media to be probed (duration + codec info available).
       final duration = await player.stream.duration.first;
       expect(
@@ -121,7 +127,8 @@ void main() {
       );
 
       // Decoded video geometry (proves real frames are produced, not just
-      // demuxed): mpv reports the decoded frame size via video-params.
+      // demuxed): mpv reports the decoded frame size via video-params, and the
+      // DECODED params (video-dec-params) prove the VP6 decoder emitted frames.
       final vparams = await np.getProperty('video-params');
       expect(
         vparams,
@@ -133,6 +140,19 @@ void main() {
         vparams,
         contains('480'),
         reason: 'decoded width should be 480 (got: $vparams)',
+      );
+      // video-dec-params = the decoder's actual output geometry ("w h (fmt)");
+      // non-empty + 480/360 proves the VP6 decoder produced real frames.
+      final decParams = await np.getProperty('video-dec-params');
+      expect(
+        decParams,
+        isNotEmpty,
+        reason: 'video-dec-params must be present (VP6 decoder ran)',
+      );
+      expect(
+        decParams,
+        contains('480'),
+        reason: 'decoded width should be 480 (got: $decParams)',
       );
 
       // ---- 3. Clock advance: play and confirm position moves ----
