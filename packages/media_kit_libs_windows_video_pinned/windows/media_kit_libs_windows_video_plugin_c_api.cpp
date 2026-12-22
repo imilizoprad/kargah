@@ -1,4 +1,4 @@
-#include "include/media_kit_libs_windows_video/media_kit_libs_windows_video_plugin_c_api.h"
+#include "include/media_kit_libs_windows_video_pinned/media_kit_libs_windows_video_plugin_c_api.h"
 
 #include <iostream>
 
