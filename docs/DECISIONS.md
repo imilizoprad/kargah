@@ -438,3 +438,53 @@ playback integration test skips cleanly off-Windows.
 (CI's first run), visual quality on a real display, screenshots/GIF, file_picker's
 native dialog, and any **real** 2-hour archive (awaiting Master's files — the
 `tool/archive_bench.dart` harness is ready for them).
+
+---
+
+## D15 — Original scope complete; push blocked on credentials; Windows playback first-run is CI's (addendum, 2026-12-22)
+
+Master's final batch: push + green Windows CI playback test, live video in the
+Share pod with a CI test, then the remaining original scope (slides/PDF pages,
+library, resume, chapter timeline, searchable index), then CI screenshots.
+
+**Built this pass:**
+- **Live video in the Share pod** (`c221116`): `extractArchiveToDisk` (parser→
+  media bridge), `MediaKitBackend` started on open (guarded — room+panels work
+  without libmpv), `SharePodVideo` (VideoController + Video texture) mounted via
+  the `podBuilder` hook for the FtContent pod. CI integration test fixed:
+  media_kit defaults to `vid=no` without a VideoController (which would SKIP
+  video decoding headless) → now `VideoTrack.auto()` + asserts `video-dec-params`
+  (decoded geometry) as hard proof frames were produced. Property names verified
+  present in the pinned libmpv dll.
+- **Navigation aids** (`f18b073`): pure `buildChapters` (share switches + stream
+  boundaries + capped participant markers), `buildSearchIndex`/`queryIndex`
+  (chat/shares/documents/people, Persian-safe), `ResumeStore` (shared_preferences
+  resume + recent library).
+- **Navigation UI** (`e01c1fa`): chapter timeline (proportional markers,
+  tap-to-seek), SearchPanel (4th panel, jump-to), resume banner, library view.
+- **Slides/PDF pages** (`c2c9183`): placeholder page background (the honest
+  "source unavailable" state — the archive carries no PDF bytes) + page
+  navigation (prev/next, "Page N / M").
+- **CI screenshots** (`f490dc0`): room-stage golden-image tests (t=0 3-pods vs
+  t=2500 4-pods, verified to genuinely differ by pixel) + a Windows `screenshots`
+  CI job that regenerates platform-matched goldens and uploads them.
+
+**154 tests pass**; analyze --fatal-infos + format clean; integration + golden
+suites skip/run correctly per platform.
+
+**Push: BLOCKED — no credentials.** This sandbox has no git remote, no `gh`
+CLI, and no GitHub token (the only token-shaped env var is TELEGRAM_BOT_TOKEN).
+I cannot `git push`. The repo is push-ready: 30+ conventional commits on
+`master`, CI workflows in `.github/workflows/`. **To push:** add a remote +
+credentials (`git remote add origin <url>` + a PAT, or `gh auth login`), then
+`git push -u origin master`. The first CI run will execute the Windows playback
+integration test + the Windows screenshots job — those are the first real
+executions of the libmpv path (this sandbox is Linux with no libmpv; I verified
+the test compiles, the property names exist in the pinned dll, the fixture is
+real VP6+Nellymoser, and the vid=auto headless-decode fix, but did not run it).
+
+**Not verified** (unchanged + new): real Windows playback execution (CI's first
+run), live video rendering on a real display, file_picker's native dialog, real
+2-hour archives (Master's files — `tool/archive_bench.dart` is ready), and the
+Windows golden screenshots (the CI job produces them; the committed goldens are
+the Linux baseline).
