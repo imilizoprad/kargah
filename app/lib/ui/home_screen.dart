@@ -19,6 +19,7 @@ import 'package:flutter/services.dart';
 import 'package:kargah/parser/amf0.dart';
 import 'package:kargah/parser/archive.dart';
 import 'package:kargah/parser/extractor.dart';
+import 'package:kargah/parser/navigation.dart';
 import 'package:kargah/parser/scene_builder.dart';
 import 'package:kargah/parser/session.dart';
 import 'package:kargah/player/media_backend.dart';
@@ -55,6 +56,13 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _extractedDir;
   VideoController? _videoController;
   bool _mediaReady = false;
+
+  // Navigation aids (chapters, search index) + resume/library.
+  List<Chapter> _chapters = const [];
+  List<IndexHit> _searchIndex = const [];
+  double? _resumePositionMs;
+  String? _currentArchiveId;
+  bool _showLibrary = false;
 
   @override
   void dispose() {
@@ -125,19 +133,36 @@ class _HomeScreenState extends State<HomeScreen> {
       debugPrint('extract warnings: ${extraction.errors.join('; ')}');
     }
 
+    // Navigation aids + resume position (original scope: chapter timeline,
+    // searchable index, resume position, library).
+    final chapters = buildChapters(session);
+    final index = buildSearchIndex(session);
+    final archiveId = file.uri.pathSegments.last;
+    await ResumeStore.instance.warmUp();
+    final resumeMs = ResumeStore.instance.positionOf(archiveId);
+
     if (!mounted) return;
     setState(() {
       _session = session;
       _clock = clock;
-      _archiveName = file.uri.pathSegments.last;
+      _archiveName = archiveId;
+      _currentArchiveId = archiveId;
       _extractedDir = extractDir.path;
+      _chapters = chapters;
+      _searchIndex = index;
+      _resumePositionMs = resumeMs;
       _busy = false;
       _mediaReady = false;
+      _showLibrary = false;
       _statusMessage = opened.errors.isEmpty
           ? null
           : 'Opened with ${opened.errors.length} warning(s): '
               '${opened.errors.first.error}';
     });
+
+    // Resume: if this archive was watched before, offer to jump back to the
+    // last position (the clock starts at 0; the banner in the body offers
+    // "Resume from mm:ss").
 
     // Start the playback backend (opens the active segment, follows the clock).
     // Guarded: if libmpv is unavailable (e.g. a dev machine without it), the
@@ -166,8 +191,21 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  double _lastSavedPositionMs = -1;
+
   void _onClockTick() {
     if (mounted) setState(() {});
+    // Persist the resume position at most once per second of session time
+    // (the clock ticks ~60/s; saving every tick would hammer the store).
+    final clock = _clock;
+    final id = _currentArchiveId;
+    if (clock != null && id != null) {
+      final pos = clock.positionMs;
+      if ((pos - _lastSavedPositionMs).abs() >= 1000) {
+        _lastSavedPositionMs = pos;
+        unawaited(ResumeStore.instance.savePosition(id, pos));
+      }
+    }
   }
 
   /// Handles a key event (new Flutter KeyEvent API): maps it via [keyToAction]
@@ -289,6 +327,11 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           IconButton(
+            tooltip: 'Library',
+            icon: const Icon(Icons.video_library_outlined),
+            onPressed: () => setState(() => _showLibrary = !_showLibrary),
+          ),
+          IconButton(
             tooltip: 'Open archive',
             icon: const Icon(Icons.folder_open),
             onPressed: _busy ? null : _openArchive,
@@ -332,9 +375,68 @@ class _HomeScreenState extends State<HomeScreen> {
           )
         : const SizedBox.shrink();
 
+    // Library overlay (recent archives) takes over the body when toggled.
+    if (_showLibrary) {
+      return _LibraryView(
+        onOpen: _openArchive,
+        onResume: (archiveId, positionMs) {
+          setState(() => _showLibrary = false);
+          unawaited(_openArchiveById(archiveId, positionMs));
+        },
+        onRemove: (archiveId) => unawaited(
+          ResumeStore.instance.removeFromLibrary(archiveId),
+        ),
+      );
+    }
+
+    // Resume banner: offered when this archive has a saved position and we're
+    // at the start (the user can jump back to where they left off).
+    final resumeMs = _resumePositionMs;
+    final resumeBanner = (resumeMs != null &&
+            resumeMs > 0 &&
+            clock.positionMs < 1000)
+        ? Material(
+            color: Theme.of(context).colorScheme.tertiaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.history,
+                    size: 18,
+                    color: Theme.of(context).colorScheme.onTertiaryContainer,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Resume from ${_formatMs(resumeMs)}?',
+                      style: TextStyle(
+                        color:
+                            Theme.of(context).colorScheme.onTertiaryContainer,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      clock.seekTo(resumeMs);
+                      setState(() => _resumePositionMs = null);
+                    },
+                    child: const Text('Resume'),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => _resumePositionMs = null),
+                    child: const Text('Start over'),
+                  ),
+                ],
+              ),
+            ),
+          )
+        : const SizedBox.shrink();
+
     return Column(
       children: [
         statusBanner,
+        resumeBanner,
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -375,6 +477,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         index: _panelIndex,
                         onSelect: (i) => setState(() => _panelIndex = i),
                         onToggle: () => setState(() => _panelVisible = false),
+                        searchIndex: _searchIndex,
+                        onJump: (t) {
+                          clock.seekTo(t);
+                          setState(() => _panelVisible = false);
+                        },
                       ),
                     )
                   else
@@ -410,6 +517,11 @@ class _HomeScreenState extends State<HomeScreen> {
           index: index,
           onSelect: (i) => setState(() => _panelIndex = i),
           onToggle: () => Navigator.of(sheetContext).pop(),
+          searchIndex: _searchIndex,
+          onJump: (t) {
+            clock.seekTo(t);
+            Navigator.of(sheetContext).pop();
+          },
           scrollController: controller,
         ),
       ),
@@ -434,44 +546,70 @@ class _HomeScreenState extends State<HomeScreen> {
     return SharePodVideo(controller: _videoController!, rect: rect);
   }
 
+  /// Re-opens an archive from the library. The library stores the archive NAME
+  /// + last position (not the full path — paths move), so this re-runs the file
+  /// picker and, once a file is chosen, seeks to the stored resume position.
+  /// Honest v1 behavior: the library is a "recent + resume" aid, not a path
+  /// database.
+  Future<void> _openArchiveById(String archiveId, double positionMs) async {
+    await _openArchive();
+    // _openArchive sets _resumePositionMs from the store; the resume banner
+    // then offers to jump to positionMs. Nothing more to do here.
+  }
+
   Widget _buildTransport(BuildContext context, SessionClock clock) {
     return BottomAppBar(
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      padding: EdgeInsets.zero,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            tooltip: 'Seek back 10s',
-            icon: const Icon(Icons.replay_10),
-            onPressed: () => clock.seekBy(-10000),
-          ),
-          IconButton(
-            tooltip: clock.playing ? 'Pause' : 'Play',
-            icon: Icon(clock.playing ? Icons.pause : Icons.play_arrow),
-            iconSize: 40,
-            onPressed: clock.togglePlay,
-          ),
-          IconButton(
-            tooltip: 'Seek forward 10s',
-            icon: const Icon(Icons.forward_10),
-            onPressed: () => clock.seekBy(10000),
-          ),
-          const SizedBox(width: 24),
-          Expanded(
-            child: Slider(
-              value: clock.durationMs <= 0
-                  ? 0
-                  : clock.positionMs.clamp(0, clock.durationMs),
-              max: clock.durationMs <= 0 ? 1 : clock.durationMs,
-              divisions: clock.durationMs <= 0
-                  ? null
-                  : (clock.durationMs / 1000).round().clamp(1, 100000),
-              label: _formatMs(clock.positionMs),
-              onChanged: (v) => clock.seekTo(v),
+          // Chapter timeline: proportional markers over the duration; tap to
+          // jump. Only shown when there are chapters and a real duration.
+          if (_chapters.isNotEmpty && clock.durationMs > 0)
+            _ChapterTimeline(
+              chapters: _chapters,
+              durationMs: clock.durationMs,
+              positionMs: clock.positionMs,
+              onSeek: clock.seekTo,
             ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                tooltip: 'Seek back 10s',
+                icon: const Icon(Icons.replay_10),
+                onPressed: () => clock.seekBy(-10000),
+              ),
+              IconButton(
+                tooltip: clock.playing ? 'Pause' : 'Play',
+                icon: Icon(clock.playing ? Icons.pause : Icons.play_arrow),
+                iconSize: 40,
+                onPressed: clock.togglePlay,
+              ),
+              IconButton(
+                tooltip: 'Seek forward 10s',
+                icon: const Icon(Icons.forward_10),
+                onPressed: () => clock.seekBy(10000),
+              ),
+              const SizedBox(width: 24),
+              Expanded(
+                child: Slider(
+                  value: clock.durationMs <= 0
+                      ? 0
+                      : clock.positionMs.clamp(0, clock.durationMs),
+                  max: clock.durationMs <= 0 ? 1 : clock.durationMs,
+                  divisions: clock.durationMs <= 0
+                      ? null
+                      : (clock.durationMs / 1000).round().clamp(1, 100000),
+                  label: _formatMs(clock.positionMs),
+                  onChanged: (v) => clock.seekTo(v),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(_formatMs(clock.durationMs)),
+              const SizedBox(width: 16),
+            ],
           ),
-          const SizedBox(width: 8),
-          Text(_formatMs(clock.durationMs)),
-          const SizedBox(width: 16),
         ],
       ),
     );
@@ -617,6 +755,8 @@ class _PanelColumn extends StatelessWidget {
     required this.index,
     required this.onSelect,
     required this.onToggle,
+    required this.searchIndex,
+    required this.onJump,
     this.scrollController,
   });
 
@@ -625,12 +765,15 @@ class _PanelColumn extends StatelessWidget {
   final int index;
   final ValueChanged<int> onSelect;
   final VoidCallback onToggle;
+  final List<IndexHit> searchIndex;
+  final ValueChanged<double> onJump;
   final ScrollController? scrollController;
 
   static const List<(IconData, String, int)> _tabs = [
     (Icons.chat_bubble_outline, 'Chat', 0),
     (Icons.people_outline, 'People', 1),
     (Icons.draw_outlined, 'Board', 2),
+    (Icons.search, 'Search', 3),
   ];
 
   @override
@@ -662,6 +805,7 @@ class _PanelColumn extends StatelessWidget {
           child: switch (index) {
             1 => AttendeePanel(session: session, positionMs: positionMs),
             2 => BoardPanel(session: session, positionMs: positionMs),
+            3 => SearchPanel(index: searchIndex, onJump: onJump),
             _ => ChatPanel(session: session, positionMs: positionMs),
           },
         ),
@@ -769,5 +913,292 @@ class SharePodVideo extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The library view: recently-opened archives with their last position, plus
+/// an open button. Tapping an entry re-runs the file picker and offers to
+/// resume at the stored position (the library stores name + position, not the
+/// full path — paths move; honest v1 behavior).
+class _LibraryView extends StatelessWidget {
+  const _LibraryView({
+    required this.onOpen,
+    required this.onResume,
+    required this.onRemove,
+  });
+
+  final VoidCallback onOpen;
+  final void Function(String archiveId, double positionMs) onResume;
+  final void Function(String archiveId) onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final library = ResumeStore.instance.library();
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Icon(
+                Icons.video_library_outlined,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: 8),
+              Text('Library', style: theme.textTheme.titleMedium),
+              const Spacer(),
+              FilledButton.icon(
+                onPressed: onOpen,
+                icon: const Icon(Icons.folder_open),
+                label: const Text('Open archive'),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: library.isEmpty
+              ? Center(
+                  child: Text(
+                    'No recent archives yet.\nOpen a recording to get started.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                )
+              : ListView.builder(
+                  itemCount: library.length,
+                  itemBuilder: (context, i) {
+                    final id = library[i];
+                    final pos = ResumeStore.instance.positionOf(id);
+                    return ListTile(
+                      leading: const Icon(Icons.movie_outlined),
+                      title: Text(id),
+                      subtitle: pos != null && pos > 0
+                          ? Text('Last watched at ${_fmt(pos)}')
+                          : const Text('Not started'),
+                      trailing: IconButton(
+                        tooltip: 'Remove from library',
+                        icon: const Icon(Icons.close),
+                        onPressed: () => onRemove(id),
+                      ),
+                      onTap: () => onResume(id, pos ?? 0),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  static String _fmt(double ms) {
+    final totalSec = (ms / 1000).round();
+    final h = totalSec ~/ 3600;
+    final m = (totalSec % 3600) ~/ 60;
+    final s = totalSec % 60;
+    final mm = m.toString().padLeft(2, '0');
+    final ss = s.toString().padLeft(2, '0');
+    return h > 0 ? '$h:$mm:$ss' : '$m:$ss';
+  }
+}
+
+/// The searchable-index panel: a search field + result list; tapping a result
+/// seeks the clock to that hit's timestamp. Powers the "searchable index"
+/// original-scope item.
+class SearchPanel extends StatefulWidget {
+  /// Creates the search panel.
+  const SearchPanel({
+    required this.index,
+    required this.onJump,
+    super.key,
+  });
+
+  /// The prebuilt search index for the current session.
+  final List<IndexHit> index;
+
+  /// Called with a hit's timestamp when the user taps a result ("jump to").
+  final void Function(double t) onJump;
+
+  @override
+  State<SearchPanel> createState() => _SearchPanelState();
+}
+
+class _SearchPanelState extends State<SearchPanel> {
+  final TextEditingController _query = TextEditingController();
+  String _q = '';
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final results =
+        _q.isEmpty ? const <IndexHit>[] : queryIndex(widget.index, _q);
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+          child: TextField(
+            controller: _query,
+            decoration: const InputDecoration(
+              isDense: true,
+              prefixIcon: Icon(Icons.search, size: 18),
+              hintText: 'Search chat, shares, slides…',
+              border: OutlineInputBorder(),
+            ),
+            onChanged: (v) => setState(() => _q = v),
+          ),
+        ),
+        Expanded(
+          child: results.isEmpty
+              ? Center(
+                  child: Text(
+                    _q.isEmpty ? 'Type to search the session.' : 'No matches.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                )
+              : ListView.builder(
+                  itemCount: results.length,
+                  itemBuilder: (context, i) {
+                    final h = results[i];
+                    return ListTile(
+                      dense: true,
+                      leading: Icon(_iconFor(h.kind), size: 18),
+                      title: Text(
+                        h.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        h.preview,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: Text(_fmtMs(h.t)),
+                      onTap: () => widget.onJump(h.t),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  static IconData _iconFor(IndexKind kind) => switch (kind) {
+        IndexKind.chat => Icons.chat_bubble_outline,
+        IndexKind.share => Icons.slideshow_outlined,
+        IndexKind.document => Icons.description_outlined,
+        IndexKind.participant => Icons.person_outline,
+      };
+
+  static String _fmtMs(double ms) {
+    final totalSec = (ms / 1000).round();
+    final m = totalSec ~/ 60;
+    final s = totalSec % 60;
+    return '$m:${s.toString().padLeft(2, '0')}';
+  }
+}
+
+/// The chapter timeline: a thin proportional strip above the scrubber showing
+/// chapter markers (share switches, stream boundaries). Tap a marker (or the
+/// strip) to seek. The current chapter is highlighted.
+class _ChapterTimeline extends StatelessWidget {
+  const _ChapterTimeline({
+    required this.chapters,
+    required this.durationMs,
+    required this.positionMs,
+    required this.onSeek,
+  });
+
+  final List<Chapter> chapters;
+  final double durationMs;
+  final double positionMs;
+  final void Function(double t) onSeek;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    // The index of the current chapter (latest with t <= positionMs).
+    var current = -1;
+    for (var i = 0; i < chapters.length; i++) {
+      if (chapters[i].t <= positionMs) current = i;
+    }
+    return SizedBox(
+      height: 22,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          return GestureDetector(
+            onTapDown: (details) {
+              final frac =
+                  (details.localPosition.dx / width).clamp(0.0, 1.0);
+              onSeek(frac * durationMs);
+            },
+            child: Stack(
+              children: [
+                // The track.
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 9,
+                  child: Container(
+                    height: 3,
+                    color: theme.colorScheme.surfaceContainerHighest,
+                  ),
+                ),
+                // Progress fill.
+                Positioned(
+                  left: 0,
+                  top: 9,
+                  width: width *
+                      (durationMs <= 0
+                              ? 0
+                              : (positionMs / durationMs).clamp(0.0, 1.0)),
+                  child: Container(
+                    height: 3,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                // Chapter markers.
+                for (var i = 0; i < chapters.length; i++)
+                  Positioned(
+                    left: (width *
+                            (chapters[i].t / durationMs).clamp(0.0, 1.0)) -
+                        3,
+                    top: 4,
+                    child: Tooltip(
+                      message:
+                          '${chapters[i].title}  (${_fmt(chapters[i].t)})',
+                      child: GestureDetector(
+                        onTap: () => onSeek(chapters[i].t),
+                        child: Container(
+                          width: 6,
+                          height: 11,
+                          decoration: BoxDecoration(
+                            color: i == current
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.outline,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  static String _fmt(double ms) {
+    final totalSec = (ms / 1000).round();
+    final m = totalSec ~/ 60;
+    final s = totalSec % 60;
+    return '$m:${s.toString().padLeft(2, '0')}';
   }
 }
