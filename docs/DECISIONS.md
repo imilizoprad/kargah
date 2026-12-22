@@ -488,3 +488,48 @@ run), live video rendering on a real display, file_picker's native dialog, real
 2-hour archives (Master's files — `tool/archive_bench.dart` is ready), and the
 Windows golden screenshots (the CI job produces them; the committed goldens are
 the Linux baseline).
+
+---
+
+## D16 — Pushed to GitHub; CI green; playback test's first real Windows run PASSED (2026-12-22)
+
+Master provided a classic `repo`+`workflow` token. Created **imilizoprad/kargah**
+(public), pushed all commits, enabled Actions. Three CI iterations to green:
+
+1. **Run 1 (failure):** (a) `fetch_libmpv.ps1` — SourceForge's load-balanced
+   auto-mirror served the runner a corrupt file (SHA mismatch); (b) golden
+   comparison ran on Windows against Linux-baseline goldens (font AA diff).
+   Fixes: mirror-retry + size/SHA/decoder-marker verification in the script;
+   `flutter test --exclude-tags golden` in the default job; CI trigger `main`→
+   `master`.
+2. **Run 2 (failure):** all SourceForge mirrors served the runner a ~136KB HTML
+   interstitial (anti-bot toward runner IPs — same URLs return the correct 31MB
+   from a normal client). Fix: uploaded the pinned archive as a **GitHub Release
+   asset** (v0.1.0) and made it the primary download URL.
+3. **Run 3 (failure):** libmpv downloaded + verified + decoder-markers-checked,
+   but the test's `audio-codec` assertion was empty — mpv's active audio decoder
+   never activates on a deviceless CI box (no audio OUTPUT device). Fix: assert
+   the audio codec from the **demux-level track list** (media_kit populates
+   `AudioTrack.codec` from mpv's `track-list` node right after open, no output
+   device needed).
+4. **Run 4: SUCCESS — all four jobs green.**
+
+**What CI now proves (first real Windows execution):**
+- `Analyze / Format / Test`: 152 tests pass on windows-latest (golden tag
+  excluded there).
+- `Build Windows release`: the app builds to a release exe.
+- `libmpv VP6/Nellymoser playback integration`: **the pinned official libmpv-2.dll
+  downloads (SHA-256 verified), extracts, passes the VP6+Nellymoser decoder-marker
+  gate, opens a real VP6+Nellymoser FLV headless, selects the VP6 video decoder
+  (video-codec + video-dec-params geometry), exposes the Nellymoser audio stream
+  in the track list, advances the clock, and seeks accurately.** This is the
+  playback path's first real run on real Windows — it PASSED.
+- `Room-stage screenshots`: Windows goldens regenerated + uploaded as the
+  `kargah-room-stage-screenshots` artifact (verified real: t0 chat-hidden vs
+  t2500 chat-visible differ correctly).
+
+Release v0.1.0 carries `kargah-windows.zip` + the pinned libmpv archive.
+
+**Still not verified** (honest): live video *rendering* on a real display (the
+test proves decode headless, not on-screen pixels), file_picker's native dialog,
+and Master's real 2-hour archives (`tool/archive_bench.dart` ready).
