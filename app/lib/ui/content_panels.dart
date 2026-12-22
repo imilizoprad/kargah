@@ -209,9 +209,16 @@ class AttendeePanel extends StatelessWidget {
   }
 }
 
-/// The board panel: renders the shared document's current page shapes (vector
-/// whiteboard strokes) + the synthetic cursor, via [BoardCanvas].
-class BoardPanel extends StatelessWidget {
+/// The board panel: renders the shared document's current page (a placeholder
+/// page background at the document's aspect ratio — the archive carries no PDF
+/// bytes, only a downloadUrl, so this is the honest "source unavailable"
+/// state of the legacy policy chain) with the recorded whiteboard/annotation
+/// strokes + synthetic cursor on top, plus page navigation.
+///
+/// Page tracking: the recorded [ContentResolver.boardAt] gives the page that
+/// was on screen at [positionMs]; the user can also step pages manually
+/// (prev/next), which offsets from the recorded page.
+class BoardPanel extends StatefulWidget {
   /// Creates the board panel.
   const BoardPanel({
     required this.session,
@@ -226,30 +233,86 @@ class BoardPanel extends StatelessWidget {
   final double positionMs;
 
   @override
+  State<BoardPanel> createState() => _BoardPanelState();
+}
+
+class _BoardPanelState extends State<BoardPanel> {
+  /// Manual page offset from the recorded page (0 = follow the recording).
+  int _pageOffset = 0;
+
+  @override
   Widget build(BuildContext context) {
-    final resolver = ContentResolver(session);
-    final board = resolver.boardAt(positionMs);
+    final resolver = ContentResolver(widget.session);
+    final board = resolver.boardAt(widget.positionMs);
     final doc = board.document;
     if (doc == null) {
       return const Center(child: Text('Nothing is being shared.'));
     }
+
+    // Total pages: the highest page index referenced by page_changes or the
+    // pages map, + 1. (A whiteboard/PDF with N visited pages has indices
+    // 0..N-1.)
+    var maxPage = doc.pages.isEmpty ? 0 : doc.pages.keys
+        .map((k) => int.tryParse(k) ?? 0)
+        .reduce((a, b) => a > b ? a : b);
+    for (final pc in doc.pageChanges) {
+      if (pc.page > maxPage) maxPage = pc.page;
+    }
+    final totalPages = maxPage + 1;
+
+    // Effective page = recorded page + manual offset, clamped.
+    final recordedPage = board.currentPage;
+    final page = (recordedPage + _pageOffset).clamp(0, totalPages - 1);
+    final shapes = resolver.shapesOn(doc, page);
+
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.all(8),
-          child: Text(
-            doc.label ?? 'Shared content',
-            style: Theme.of(context).textTheme.labelLarge,
-            textDirection: _isRtl(doc.label) ? TextDirection.rtl : null,
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  doc.label ?? 'Shared content',
+                  style: Theme.of(context).textTheme.labelLarge,
+                  textDirection: _isRtl(doc.label) ? TextDirection.rtl : null,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              // Page navigation (only when there's more than one page).
+              if (totalPages > 1) ...[
+                IconButton(
+                  tooltip: 'Previous page',
+                  icon: const Icon(Icons.chevron_left),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: page > 0
+                      ? () => setState(() => _pageOffset--)
+                      : null,
+                ),
+                Text('Page ${page + 1} / $totalPages'),
+                IconButton(
+                  tooltip: 'Next page',
+                  icon: const Icon(Icons.chevron_right),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: page < totalPages - 1
+                      ? () => setState(() => _pageOffset++)
+                      : null,
+                ),
+              ],
+            ],
           ),
         ),
         Expanded(
           child: BoardCanvas(
-            shapes: board.shapes,
-            currentPage: board.currentPage,
+            shapes: shapes,
+            currentPage: page,
             cursor: board.cursor,
             nativeWidth: doc.nativeWidth,
             nativeHeight: doc.nativeHeight,
+            // The archive has no page raster; draw the placeholder page
+            // background (the legacy "source unavailable" state) so annotations
+            // sit at the correct scale/position on a visible page.
+            showPlaceholderPage: true,
           ),
         ),
       ],
@@ -282,6 +345,7 @@ class BoardCanvas extends StatelessWidget {
     required this.cursor,
     this.nativeWidth,
     this.nativeHeight,
+    this.showPlaceholderPage = false,
     super.key,
   });
 
@@ -300,6 +364,11 @@ class BoardCanvas extends StatelessWidget {
 
   /// The document's native canvas height.
   final double? nativeHeight;
+
+  /// Whether to draw a placeholder page background (the archive carries no
+  /// page raster; this is the legacy "source unavailable" state so annotations
+  /// sit at the correct scale on a visible page).
+  final bool showPlaceholderPage;
 
   /// Shapes after applying last-wins deletion (a `delete` for shapeId X removes
   /// any earlier `change` for X). Pure.
@@ -328,6 +397,7 @@ class BoardCanvas extends StatelessWidget {
             cursor: cursor,
             nativeWidth: nativeWidth,
             nativeHeight: nativeHeight,
+            showPlaceholderPage: showPlaceholderPage,
           ),
           size: Size(constraints.maxWidth, constraints.maxHeight),
         );
@@ -343,12 +413,14 @@ class _BoardPainter extends CustomPainter {
     required this.cursor,
     this.nativeWidth,
     this.nativeHeight,
+    this.showPlaceholderPage = false,
   });
 
   final List<Shape> shapes;
   final CursorPosition? cursor;
   final double? nativeWidth;
   final double? nativeHeight;
+  final bool showPlaceholderPage;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -361,6 +433,21 @@ class _BoardPainter extends CustomPainter {
     final scale = _containScale(nw, nh, size.width, size.height);
     final offsetX = (size.width - nw * scale) / 2;
     final offsetY = (size.height - nh * scale) / 2;
+
+    // Placeholder page background (the archive has no page raster): a light
+    // page rect at the document's aspect ratio, so annotations sit at the
+    // correct scale/position on a visible "slide". This is the legacy policy
+    // chain's "placeholder" state, drawn honestly (no fake content).
+    if (showPlaceholderPage) {
+      final pageRect = Rect.fromLTWH(offsetX, offsetY, nw * scale, nh * scale);
+      final pagePaint = Paint()..color = const Color(0xFFECEFF4);
+      canvas.drawRect(pageRect, pagePaint);
+      final borderPaint = Paint()
+        ..color = const Color(0xFFB0BEC5)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1;
+      canvas.drawRect(pageRect.deflate(0.5), borderPaint);
+    }
 
     for (final shape in shapes) {
       _paintShape(canvas, shape, offsetX, offsetY, nw, nh, scale);
@@ -465,5 +552,6 @@ class _BoardPainter extends CustomPainter {
       old.shapes != shapes ||
       old.cursor != cursor ||
       old.nativeWidth != nativeWidth ||
-      old.nativeHeight != nativeHeight;
+      old.nativeHeight != nativeHeight ||
+      old.showPlaceholderPage != showPlaceholderPage;
 }
