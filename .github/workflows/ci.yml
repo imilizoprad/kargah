@@ -95,3 +95,32 @@ jobs:
 
       - name: Run playback integration test (real VP6+Nellymoser, headless)
         run: flutter test --tags integration test/integration/windows_playback_test.dart
+
+  screenshots:
+    name: Room-stage screenshots (Windows goldens)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Regenerate Windows room-stage goldens (screenshots)
+        env:
+          KARGAH_GOLDEN_PLATFORM: windows
+        run: flutter test --update-goldens --tags golden test/room_stage_golden_test.dart
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: kargah-room-stage-screenshots
+          path: app/test/goldens/*.png

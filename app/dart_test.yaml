@@ -1,11 +1,19 @@
 # Dart test configuration.
 #
-# The Windows playback integration test (test/integration/) is tagged
-# `integration` and requires the pinned libmpv-2.dll (fetched by
-# tool/ci/fetch_libmpv.ps1). It skips automatically when libmpv is absent, so
-# the default `flutter test` stays green on every platform.
+# Two tagged suites skip automatically when their prerequisites are absent, so
+# the default `flutter test` stays green on every platform:
 #
-# Run the integration suite explicitly on a configured Windows box:
-#   flutter test --tags integration
+# - `integration` (test/integration/): the Windows libmpv VP6/Nellymoser
+#   playback test. Requires the pinned libmpv-2.dll (tool/ci/fetch_libmpv.ps1);
+#   skips when libmpv is absent. Run explicitly on a configured Windows box:
+#     flutter test --tags integration
+#
+# - `golden` (test/room_stage_golden_test.dart): room-stage screenshot
+#   goldens. The committed goldens are the Linux baseline; the comparison runs
+#   only when the goldens match the current OS (KARGAH_GOLDEN_PLATFORM override).
+#   The CI 'screenshots' job regenerates platform-matched (Windows) goldens and
+#   uploads them as artifacts. Run explicitly:
+#     flutter test --tags golden
 tags:
   integration:
+  golden:
