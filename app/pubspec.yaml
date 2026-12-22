@@ -19,6 +19,10 @@ dependencies:
   intl: any
   material_ui: ^1.14.0
   media_kit: ^1.2.6
+  # Pinned fork: bundles a 2026 libmpv (VP6 + Nellymoser decoders) instead of
+  # the official 2023 build that lacks Nellymoser. See packages/ + DECISIONS D2c.
+  media_kit_libs_windows_video_pinned:
+    path: ../packages/media_kit_libs_windows_video_pinned
   media_kit_video: ^2.0.1
   riverpod: ^3.0.0
   shared_preferences: ^2.5.6

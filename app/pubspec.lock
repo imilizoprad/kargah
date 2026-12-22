@@ -365,6 +365,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.2.6"
+  media_kit_libs_windows_video_pinned:
+    dependency: "direct main"
+    description:
+      path: "../packages/media_kit_libs_windows_video_pinned"
+      relative: true
+    source: path
+    version: "1.0.11"
   media_kit_video:
     dependency: "direct main"
     description:

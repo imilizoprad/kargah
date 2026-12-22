@@ -1,0 +1,32 @@
+name: media_kit_libs_windows_video_pinned
+description: >-
+  Vendored, pinned fork of media_kit_libs_windows_video for Kargah. Bundles the
+  same ANGLE (OpenGL ES) native libraries as the official package, but swaps the
+  libmpv archive for a pinned 2026 official mpv Windows build whose FFmpeg
+  decodes On2 VP6 + Nellymoser — the codecs inside Adobe Connect recordings.
+  The official package's bundled libmpv (2023-09-24) lacks the Nellymoser
+  decoder (see the repo's experiments/RESULTS.md E1/E8), so a stock build would
+  play AC video but no audio. This fork points libmpv at a SHA/MD5-pinned
+  GitHub Release asset instead.
+version: 1.0.11
+homepage: https://github.com/imilizoprad/kargah
+repository: https://github.com/imilizoprad/kargah
+
+environment:
+  sdk: ">=2.17.0 <4.0.0"
+  flutter: ">=3.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  plugin:
+    platforms:
+      windows:
+        pluginClass: MediaKitLibsWindowsVideoPluginCApi
