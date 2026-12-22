@@ -9,7 +9,7 @@ cmake_minimum_required(VERSION 3.14)
 # This option is read by the other packages which are part of package:media_kit.
 option(MEDIA_KIT_LIBS_AVAILABLE "package:media_kit libraries are available." ON)
 
-set(PROJECT_NAME "media_kit_libs_windows_video")
+set(PROJECT_NAME "media_kit_libs_windows_video_pinned")
 project(${PROJECT_NAME} LANGUAGES CXX)
 
 # Deal with MSVC incompatiblity
@@ -139,7 +139,7 @@ if(NOT ANGLE_SRC_VALID)
 endif()
 
 # ------------------------------------------------------------------------------
-set(PLUGIN_NAME "media_kit_libs_windows_video_plugin")
+set(PLUGIN_NAME "media_kit_libs_windows_video_pinned_plugin")
 
 add_library(
   ${PLUGIN_NAME} SHARED
@@ -173,7 +173,7 @@ target_link_libraries(
 )
 
 set(
-  media_kit_libs_windows_video_bundled_libraries
+  media_kit_libs_windows_video_pinned_bundled_libraries
   "${LIBMPV_SRC}/libmpv-2.dll"
   "${ANGLE_SRC}/d3dcompiler_47.dll"
   "${ANGLE_SRC}/libEGL.dll"
