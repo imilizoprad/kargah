@@ -33,8 +33,11 @@ jobs:
       - name: Analyze
         run: flutter analyze --fatal-infos
 
-      - name: Test (unit + golden-data; integration skips without libmpv)
-        run: flutter test
+      - name: Test (unit + golden-data; integration + golden tags excluded)
+        # The `golden` tag compares against the committed Linux-baseline
+        # goldens, which differ by font AA on Windows — the dedicated
+        # `screenshots` job regenerates platform-matched goldens instead.
+        run: flutter test --exclude-tags golden
 
   build-windows:
     name: Build Windows release
